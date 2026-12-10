@@ -23,7 +23,8 @@ def status():
             'seats': [{'seat': '분류석', 'model': qwen.model('CLASSIFY')}, {'seat': '감사석', 'model': qwen.model('AUDIT')},
                       {'seat': '반증석', 'model': qwen.model('REFUTE')}, {'seat': '주요 영업활동', 'model': qwen.model('MAIN')},
                       {'seat': '대체', 'model': qwen.model('FALLBACK')},
-                      {'seat': 'AutoRAG Agent 판단', 'model': agent.agent_model()}]}
+                      {'seat': 'AutoRAG Agent 판단', 'model': agent.agent_model()},
+                      {'seat': 'AutoRAG 검색 임베딩', 'model': agent.EMBED_MODEL if os.environ.get('K1118_EMBEDDER', 'qwen-api') != 'local' else 'Qwen3-Embedding-0.6B(로컬)'}]}
 
 
 @router.get('/api/qwen/status')

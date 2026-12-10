@@ -31,7 +31,7 @@ timeline
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'fontFamily':'Pretendard, -apple-system, Apple SD Gothic Neo, Malgun Gothic, sans-serif','lineColor':'#58514c'}}}%%
 flowchart LR
-    A["DART 공시<br/>(24곳 저장본)"] --> B["AutoRAG 색인<br/>기준서, 공시,<br/>회계법인 내부자료"]
+    A["DART 공시<br/>(24곳 저장본)"] --> B["AutoRAG 색인<br/>기준서, 공시, 내부자료<br/>임베딩 Qwen text-embedding-v4"]
     B --> C["autorag lite retrieve<br/>계정마다 근거 묶음"]
     C --> D["분류석<br/>qwen4-max"]
     D --> E["감사석<br/>qwen3.8-max"]
@@ -75,6 +75,7 @@ flowchart LR
 | 반증석 | qwen3.7-plus | 분류석 답을 보지 않고 반대 근거를 찾음(다른 모델로 편향을 나눔) |
 | 대체 | qwen3.8-max | 위 호출이 실패하거나 형식이 틀리면 한 번 더 |
 | AutoRAG Agent 판단 모델 | qwen4-max | `autorag search`에서 검색어 생성, 근거 선택, 재검증 |
+| **AutoRAG 검색 임베딩** | **text-embedding-v4** | 기준서, 공시, 내부자료 조각을 Qwen 임베딩 API로 벡터화(1024차원), 계정마다 검색어도 같은 모델로 임베딩 |
 
 - Qwen API는 OpenAI 호환 `/chat/completions`로 부른다(`k1118-copilot/app/qwen.py`). 생각 모드는 끄고 JSON으로 받는다.
 - 화면 「Qwen API 연결」 칸에서 키를 입력하고(서버 메모리에만 둠) 「연결 시험」으로 실제 호출을 한 번 해 볼 수 있다. 오른쪽 「실시간 호출 기록」에 좌석별 호출이 모델, 걸린 시간, 토큰과 함께 쌓인다.
@@ -84,10 +85,11 @@ flowchart LR
 | 언제 | 명령 | 코드 |
 |---|---|---|
 | 변환 시작 때 색인 | `autorag lite refresh` (기준서 69, 회사 공시, 내부자료 8 파일) | `k1118-copilot/app/corpus.py` |
-| 계정마다 근거 검색 | `autorag lite retrieve --json` (밀집 Qwen3-Embedding + 희소 하이브리드) | `k1118-copilot/app/retrieve.py` |
+| 계정마다 근거 검색 | `autorag lite retrieve --json` (밀집 **Qwen text-embedding-v4 API** + 희소 KURE 하이브리드) | `k1118-copilot/app/retrieve.py` |
 | 보류 계정 재조사 | `autorag search --json` (AutoRAG Agent, 판단 모델 Qwen) | `k1118-copilot/app/agent.py`, `app/agent_api.py`, `web/agent.js` |
 
-- 설정은 프로젝트 전용 `autorag/config.json`(`AUTORAG_CONFIG`)이고, Agent의 판단 모델을 Qwen(`provider: qwen`, `apiKeyEnv: QWEN_API_KEY`)으로 지정한다.
+- **분석부터 검색까지 전부 Qwen이다.** 검색 임베딩(text-embedding-v4), 계정 판단 좌석(qwen4-max, qwen3.8-max, qwen3.7-plus), AutoRAG Agent의 판단 모델(qwen4-max)이 모두 같은 Qwen API 키 하나로 돈다.
+- 설정은 프로젝트 전용 `autorag/config.json`(`AUTORAG_CONFIG`)이다. Agent 판단 모델은 `provider: qwen`, 검색 임베딩은 `openai:text-embedding-v4`(OpenAI 호환 `/v1/embeddings`)로 지정하고 키는 `apiKeyEnv: QWEN_API_KEY` 이름만 적는다. 서버가 시작할 때 `app/agent.py`의 `ensure_qwen_embedder()`가 이 설정을 맞춘다(`K1118_EMBEDDER=local`이면 로컬 Qwen3-Embedding-0.6B).
 - AutoRAG Agent는 한 번에 2∼4분 걸린다(실측 184∼255초). 찾은 답은 `results/agent/`에 저장해 같은 질문은 바로 다시 보여 주고, 「다시 찾기」로 새로 찾는다.
 
 ## 5. 실행 방법

@@ -87,8 +87,9 @@ K-IFRS 1118호(IFRS 18) 전환 때 회계사가 만들어야 하는 **3개년 �
 | 반증석 | qwen3.7-plus | 분류석 답을 보지 않고 반대 근거(원천 혼재·다른 범주)를 찾음. 분류석과 다른 모델로 편향을 나눔(대회 제공 API에서 호출 한도를 늘려 둔 모델) | `K1118_REFUTE_MODEL` |
 | 대체 | qwen3.8-max | 위 모델 호출이 실패하면 한 번 더 | `K1118_FALLBACK_MODEL` |
 | AutoRAG Agent 판단 모델 | qwen4-max | 계정 상세의 「AutoRAG Agent로 더 찾기」(`autorag search`)에서 검색어 생성·근거 선택·재검증 | `K1118_AGENT_MODEL` |
+| AutoRAG 검색 임베딩 | text-embedding-v4 | 기준서·공시·내부자료 조각과 검색어를 Qwen 임베딩 API로 벡터화(1024차원, 희소 KURE와 하이브리드). 서버 시작 때 `ensure_qwen_embedder()`가 AutoRAG 설정을 맞춤 | `K1118_EMBED_MODEL`, `K1118_EMBEDDER=local` |
 
-검색은 AutoRAG(`@autorag/librarian`)가 맡는다. 변환 중 계정마다 `autorag lite retrieve`, 계정 상세에서는 AutoRAG Agent(`autorag search`)를 부른다.
+검색은 AutoRAG(`@autorag/librarian`)가 맡고, 검색 임베딩도 Qwen(`text-embedding-v4`)이다. 변환 중 계정마다 `autorag lite retrieve`, 계정 상세에서는 AutoRAG Agent(`autorag search`)를 부른다.
 
 화면 위쪽 「Qwen API 연결」 칸에서 연결 주소·좌석별 모델·키 설정 여부(값은 표시하지 않음)를 보이고, 「API 키 입력」 창으로 키를 넣거나(서버 메모리에만 둠) 「연결 시험」으로 실제 Qwen 호출 한 번을 해 볼 수 있다. 오른쪽 「실시간 호출 기록」에는 변환 중 좌석별 Qwen 호출과 AutoRAG Agent 호출이 시각·모델·걸린 시간·토큰과 함께 한 줄씩 쌓인다(`/api/qwen/status`·`/api/qwen/key`·`/api/qwen/ping`·`/api/qwen/calls`).
 
