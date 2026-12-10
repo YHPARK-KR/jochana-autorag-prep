@@ -27,7 +27,7 @@
     const log = box.querySelector('.agent-log'), out = box.querySelector('.agent-out'), meta = box.querySelector('.agent-meta');
     log.textContent = ''; out.innerHTML = '';
     const t0 = Date.now(); let last = '';
-    const es = new EventSource('/api/agent?' + new URLSearchParams({account, now, fresh}));
+    const es = new EventSource('/api/agent?' + new URLSearchParams({account, now, company: (typeof R !== 'undefined' && R && R.company) || '', fresh}));
     es.onmessage = m => {
       const e = JSON.parse(m.data);
       if (e.type === 'start') {
