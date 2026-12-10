@@ -2,6 +2,14 @@
 
 K-IFRS 1118호(IFRS 18) 전환 때 회계사가 만들어야 하는 **3개년 비교 손익계산서 초안**을 만든다. 손익 계정마다 기준서 문단·회사 공시·회계법인 내부자료를 **AutoRAG**로 찾고, **Qwen** 좌석 세 개(분류·인용 감사·반증)가 서로 모르게 답한 뒤, 인용이 원문에 실제로 있는지와 3개년 합계가 보고 금액과 같은지는 **코드가 판정**한다. 결과는 초안이며 실무자 검토가 필요하다.
 
+## 지금 회계법인이 당장 해야 하는 일
+- **시행까지 3주:** K-IFRS 1118호는 2027년 1월 1일 이후 시작하는 회계연도부터 의무 적용된다. 12월 결산 상장사는 **2027년 1분기 재무제표부터** 새 기준으로 낸다.
+- **과거 연도까지 다시 만든다:** 소급 적용이라 최초 적용 재무제표에 비교 표시하는 과거 재무정보도 새 기준으로 재작성해야 한다. 사업보고서에 실리는 3개년 손익계산서를 모두 새 범주로 다시 짜야 한다.
+- **금감원이 미리 숫자로 검증하라고 했다:** 금융감독원은 기준서를 읽는 데서 멈추지 말고 실제 데이터로 새 기준 재무제표와 비교정보를 미리 산출·검증해 시행 전에 보완하라고 안내했다(2026-10-13).
+- 그래서 회계법인 감사팀·전환 자문팀은 지금 고객사마다 손익 계정 수십 개를 기준서와 감사조서로 하나씩 판단해 3개년 비교 손익계산서를 만들고 있다. **k1118-copilot은 이 일을 회사명 하나로 시작하게 하려고 만들었다.** 공시 24곳을 미리 받아 두었고, 3개년 검산이 통과한 「전환 전 | 전환 후」 초안을 회사당 수 분 안에 낸다.
+
+출처: 금융감독원 2026-10-13 도입 준비 안내(한울회계법인 정리 https://www.crowe.com/kr/news/news20261126_kr)
+
 처리 흐름도: [docs/architecture.html](docs/architecture.html) · 판정 순서도: [docs/judge-flow.html](docs/judge-flow.html) · 계정 한 줄 시퀀스: [docs/sequence.html](docs/sequence.html) · 진행 계획표: [docs/plan.html](docs/plan.html) · 설계 메모: [설계.md](설계.md) · **시연 대본(3분)**: [docs/demo-script.md](docs/demo-script.md)
 
 ## 왜
@@ -79,8 +87,11 @@ K-IFRS 1118호(IFRS 18) 전환 때 회계사가 만들어야 하는 **3개년 �
 | 반증석 | qwen3.7-plus | 분류석 답을 보지 않고 반대 근거(원천 혼재·다른 범주)를 찾음. 분류석과 다른 모델로 편향을 나눔(대회 제공 API에서 호출 한도를 늘려 둔 모델) | `K1118_REFUTE_MODEL` |
 | 대체 | qwen3.8-max | 위 모델 호출이 실패하면 한 번 더 | `K1118_FALLBACK_MODEL` |
 | AutoRAG Agent 판단 모델 | qwen4-max | 계정 상세의 「AutoRAG Agent로 더 찾기」(`autorag search`)에서 검색어 생성·근거 선택·재검증 | `K1118_AGENT_MODEL` |
+| AutoRAG 검색 임베딩 | text-embedding-v4 | 기준서·공시·내부자료 조각과 검색어를 Qwen 임베딩 API로 벡터화(1024차원, 희소 KURE와 하이브리드). 서버 시작 때 `ensure_qwen_embedder()`가 AutoRAG 설정을 맞춤 | `K1118_EMBED_MODEL`, `K1118_EMBEDDER=local` |
 
-검색은 AutoRAG(`@autorag/librarian`)가 맡는다. 변환 중 계정마다 `autorag lite retrieve`, 계정 상세에서는 AutoRAG Agent(`autorag search`)를 부른다.
+검색은 AutoRAG(`@autorag/librarian`)가 맡고, 검색 임베딩도 Qwen(`text-embedding-v4`)이다. 변환 중 계정마다 `autorag lite retrieve`, 계정 상세에서는 AutoRAG Agent(`autorag search`)를 부른다.
+
+화면 위쪽 「Qwen API 연결」 칸에서 연결 주소·좌석별 모델·키 설정 여부(값은 표시하지 않음)를 보이고, 「API 키 입력」 창으로 키를 넣거나(서버 메모리에만 둠) 「연결 시험」으로 실제 Qwen 호출 한 번을 해 볼 수 있다. 오른쪽 「실시간 호출 기록」에는 변환 중 좌석별 Qwen 호출과 AutoRAG Agent 호출이 시각·모델·걸린 시간·토큰과 함께 한 줄씩 쌓인다(`/api/qwen/status`·`/api/qwen/key`·`/api/qwen/ping`·`/api/qwen/calls`).
 
 ## 시연: 가상 회사와 가상 회계법인
 - 공시: `data/snapshots/누리온로보틱스_2025_CFS.json`. 산업용 로봇 제조사이면서 종속기업이 고객 할부금융을 제공한다(B32(b)). 그래서 65·56문단의 회계정책 선택, 외환차이 원천 혼재(B65~B68), 투자부동산·관계기업이 한 회사 안에 다 나온다.
