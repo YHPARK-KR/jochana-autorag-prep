@@ -2,7 +2,7 @@
 
 K-IFRS 1118호(IFRS 18) 전환 때 회계사가 만들어야 하는 **3개년 비교 손익계산서 초안**을 만든다. 손익 계정마다 기준서 문단·회사 공시·회계법인 내부자료를 **AutoRAG**로 찾고, **Qwen** 좌석 세 개(분류·인용 감사·반증)가 서로 모르게 답한 뒤, 인용이 원문에 실제로 있는지와 3개년 합계가 보고 금액과 같은지는 **코드가 판정**한다. 결과는 초안이며 실무자 검토가 필요하다.
 
-처리 흐름도: [docs/architecture.html](docs/architecture.html) · 진행 계획표: [docs/plan.html](docs/plan.html) · 설계 메모: [설계.md](설계.md)
+처리 흐름도: [docs/architecture.html](docs/architecture.html) · 판정 순서도: [docs/judge-flow.html](docs/judge-flow.html) · 계정 한 줄 시퀀스: [docs/sequence.html](docs/sequence.html) · 진행 계획표: [docs/plan.html](docs/plan.html) · 설계 메모: [설계.md](설계.md)
 
 ## 왜
 - 1118호는 손익을 영업·투자·재무·법인세·중단영업 범주로 다시 나누고, 소급 적용이라 사업보고서에 실리는 3개년을 모두 새 기준으로 다시 짜야 한다.

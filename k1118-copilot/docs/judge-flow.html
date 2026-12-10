@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>k1118-copilot · 판정 흐름</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --font-sans:     'Geist', 'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif KR', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+    body { font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink); min-height: 100vh;
+           display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+    .frame { max-width: 1000px; width: 100%; }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em;
+               text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
+    h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400;
+         letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 1.5rem; }
+    .scroll { overflow-x: auto; }
+    svg { width: 100%; min-width: 960px; display: block; }
+    p.note { margin-top: 1rem; color: var(--color-muted); font-size: 0.85rem; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Flowchart · app/judge.py decide()</p>
+    <h1>계정 하나의 판정: 원문 대조가 먼저, 다수결은 없다</h1>
+    <div class="scroll">
+    <svg viewBox="0 0 960 880" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="judge-flow-title judge-flow-desc">
+      <title id="judge-flow-title">judge.decide() 판정 순서</title>
+      <desc id="judge-flow-desc">분류석·감사석·반증석 답과 근거 묶음을 받아 코드가 원문 대조, 분류석 보류, 반증석 이의, 감사석 지적 순서로 확인해 근거 없음·보류·검토 필요·확정 중 하나를 정하는 흐름.</desc>
+      <defs>
+        <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+          <circle cx="1" cy="1" r="0.9" fill="rgba(45,49,66,0.10)"/>
+        </pattern>
+        <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+        <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+      </defs>
+
+      <rect width="100%" height="100%" fill="#f5f5f5"/>
+      <rect width="100%" height="100%" fill="url(#dots)" opacity="0.55"/>
+
+      <!-- Input caption (entry) -->
+      <text x="400" y="40" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">입력 · 분류석 답 · 감사석 답 · 반증석 답 · 근거 묶음</text>
+
+      <!-- Arrows first (behind nodes) -->
+      <line x1="400" y1="52" x2="400" y2="76" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <!-- Main column: continue downward -->
+      <line x1="400" y1="164" x2="400" y2="204" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <line x1="400" y1="292" x2="400" y2="332" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <line x1="400" y1="420" x2="400" y2="460" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <line x1="400" y1="548" x2="400" y2="588" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <line x1="400" y1="676" x2="400" y2="716" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <!-- Exits to the right -->
+      <line x1="540" y1="120" x2="700" y2="120" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <path d="M 540,248 H 596 Q 604,248 604,256 V 292 Q 604,300 612,300 H 700" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <path d="M 540,376 H 620 Q 628,376 628,368 V 332 Q 628,324 636,324 H 700" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <path d="M 540,504 H 596 Q 604,504 604,512 V 548 Q 604,556 612,556 H 700" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <path d="M 540,632 H 620 Q 628,632 628,624 V 588 Q 628,580 636,580 H 700" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+      <!-- Arrow labels (masks 8px from their strokes) -->
+      <rect x="408" y="178" width="32" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="424" y="187" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">YES</text>
+      <rect x="408" y="306" width="24" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="420" y="315" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">NO</text>
+      <rect x="408" y="434" width="24" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="420" y="443" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">NO</text>
+      <rect x="408" y="562" width="24" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="420" y="571" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">NO</text>
+      <rect x="408" y="690" width="24" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="420" y="699" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">NO</text>
+      <rect x="608" y="100" width="24" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="620" y="109" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">NO</text>
+      <rect x="552" y="228" width="32" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="568" y="237" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">YES</text>
+      <rect x="564" y="356" width="32" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="580" y="365" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">YES</text>
+      <rect x="552" y="484" width="32" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="568" y="493" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">YES</text>
+      <rect x="564" y="612" width="32" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="580" y="621" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">YES</text>
+
+      <!-- Code references (left margin) -->
+      <text x="244" y="112" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">quote_problems</text>
+      <text x="244" y="124" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">para_problems</text>
+      <text x="244" y="136" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">category in CATEGORIES</text>
+      <text x="244" y="251" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">cls.category</text>
+      <text x="244" y="374" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">refute.objection</text>
+      <text x="244" y="386" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">and refute_ok</text>
+      <text x="244" y="502" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">refute.objection</text>
+      <text x="244" y="514" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">alt_category != cat</text>
+      <text x="244" y="630" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">audit.ok is False</text>
+      <text x="244" y="642" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">and audit.problems</text>
+
+      <!-- D1: grounding (focal) -->
+      <polygon points="400,76 540,120 400,164 260,120" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+      <text x="400" y="118" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">분류석 인용·문단·범주</text>
+      <text x="400" y="134" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">원문 대조 통과?</text>
+
+      <!-- D2 -->
+      <polygon points="400,204 540,248 400,292 260,248" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="400" y="246" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">분류석 답이</text>
+      <text x="400" y="262" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">「보류」인가?</text>
+
+      <!-- D3 -->
+      <polygon points="400,332 540,376 400,420 260,376" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="400" y="374" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">반증석 mixed_source</text>
+      <text x="400" y="390" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">+ 반증 인용 통과?</text>
+
+      <!-- D4 -->
+      <polygon points="400,460 540,504 400,548 260,504" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="400" y="502" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">반증석 other_category</text>
+      <text x="400" y="518" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">+ 인용 통과, 범주 다름?</text>
+
+      <!-- D5 -->
+      <polygon points="400,588 540,632 400,676 260,632" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="400" y="630" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">감사석 ok = false</text>
+      <text x="400" y="646" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">+ problems 있음?</text>
+
+      <!-- End: 근거 없음 -->
+      <rect x="700" y="84" width="200" height="72" rx="20" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+      <text x="800" y="116" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">근거 없음</text>
+      <text x="800" y="136" fill="#4f5d75" font-size="12" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">분류를 버리고 보류 칸으로</text>
+
+      <!-- End: 보류 -->
+      <rect x="700" y="276" width="200" height="72" rx="20" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+      <text x="800" y="308" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">보류</text>
+      <text x="800" y="328" fill="#4f5d75" font-size="12" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">범주 보류</text>
+
+      <!-- End: 검토 필요 -->
+      <rect x="700" y="532" width="200" height="72" rx="20" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+      <text x="800" y="564" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">검토 필요</text>
+      <text x="800" y="584" fill="#4f5d75" font-size="12" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">범주는 분류석 답 유지</text>
+
+      <!-- End: 확정 -->
+      <rect x="300" y="716" width="200" height="72" rx="20" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+      <text x="400" y="748" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">확정</text>
+      <text x="400" y="768" fill="#4f5d75" font-size="12" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">범주는 분류석 답</text>
+
+      <!-- Legend strip -->
+      <line x1="40" y1="812" x2="920" y2="812" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+      <text x="40" y="828" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">LEGEND · SHAPE CARRIES TYPE</text>
+      <rect x="40" y="844" width="24" height="12" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+      <text x="72" y="854" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">판정 결과</text>
+      <polygon points="172,850 184,844 196,850 184,856" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="204" y="854" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">조건 · 위에서부터 코드 실행 순서</text>
+      <polygon points="424,850 436,844 448,850 436,856" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+      <text x="456" y="854" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">원문 대조 · 실패하면 분류를 버림</text>
+      <line x1="680" y1="850" x2="708" y2="850" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <text x="716" y="854" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">분기</text>
+    </svg>
+    </div>
+    <p class="note">위에서부터 처음 걸리는 조건이 판정을 정한다. 반증석 이의(mixed_source, other_category)는 반증석 인용도 근거 원문에 있어야 이의로 치고, 감사석 지적보다 먼저 본다. 「검토 필요」는 범주를 바꾸지 않고 반증석이 제시한 다른 범주(alt)나 감사석 문제를 이유로 붙인다.</p>
+  </div>
+</body>
+</html>
