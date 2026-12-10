@@ -1,0 +1,34 @@
+{
+  "phonemes": [
+    { "ipa": "s", "slug": "s", "say": "sss", "kind": "consonant", "tip_ko": "윗니 뒤에 혀끝을 가까이 두고 바람만 '스—' 길게 내보내요. '으' 모음을 붙이지 않아요." },
+    { "ipa": "t", "slug": "t", "say": "t", "kind": "consonant", "tip_ko": "혀끝을 윗잇몸에 붙였다가 떼며 짧게 '트'— 숨만 터뜨려요." },
+    { "ipa": "p", "slug": "p", "say": "p", "kind": "consonant", "tip_ko": "두 입술을 닫았다가 '프'— 숨만 터뜨려요. 목소리는 내지 않아요." },
+    { "ipa": "m", "slug": "m", "say": "mmm", "kind": "consonant", "tip_ko": "입술을 다물고 코로 '음—' 울려요." },
+    { "ipa": "n", "slug": "n", "say": "nnn", "kind": "consonant", "tip_ko": "혀끝을 윗잇몸에 붙이고 코로 '은—' 울려요." },
+    { "ipa": "k", "slug": "k", "say": "k", "kind": "consonant", "tip_ko": "혀 뒤쪽을 입천장 뒤에 붙였다 떼며 '크'— 숨만 내요." },
+    { "ipa": "h", "slug": "h", "say": "h", "kind": "consonant", "tip_ko": "입을 벌리고 목에서 따뜻한 숨만 '흐' 내쉬어요." },
+    { "ipa": "b", "slug": "b", "say": "buh", "kind": "consonant", "tip_ko": "입술을 닫았다 열며 목을 울려 짧게 '브'." },
+    { "ipa": "g", "slug": "g", "say": "guh", "kind": "consonant", "tip_ko": "혀 뒤쪽을 붙였다 떼며 목을 울려 짧게 '그'." },
+    { "ipa": "d", "slug": "d", "say": "duh", "kind": "consonant", "tip_ko": "혀끝을 윗잇몸에 붙였다 떼며 목을 울려 짧게 '드'." },
+    { "ipa": "f", "slug": "f", "say": "fff", "kind": "consonant", "tip_ko": "윗니를 아랫입술에 살짝 대고 바람을 '프—' 내보내요. 'ㅍ'처럼 입술을 붙이지 않아요." },
+    { "ipa": "w", "slug": "w", "say": "wuh", "kind": "consonant", "tip_ko": "입술을 동그랗게 내밀었다가 펴면서 '우'로 시작해요." },
+    { "ipa": "l", "slug": "l", "say": "lll", "kind": "consonant", "tip_ko": "혀끝을 윗잇몸에 꾹 붙인 채 소리를 내요. 혀 양옆으로 소리가 흘러요." },
+    { "ipa": "r", "slug": "r", "say": "rrr", "kind": "consonant", "tip_ko": "혀끝을 어디에도 붙이지 말고 뒤로 살짝 말아요. 입술은 약간 동그랗게." },
+    { "ipa": "ʃ", "slug": "sh", "say": "shh", "kind": "consonant", "tip_ko": "입술을 앞으로 둥글게 내밀고 '쉬—' 조용히 하라는 소리를 내요." },
+    { "ipa": "θ", "slug": "th", "say": "th", "kind": "consonant", "tip_ko": "혀끝을 윗니와 아랫니 사이로 살짝 내밀고 바람만 '쓰—' 내보내요." },
+    { "ipa": "æ", "slug": "ae", "say": "a, apple", "kind": "vowel", "tip_ko": "'애'보다 입을 훨씬 크게 벌리고 턱을 내려요. '애'와 '아' 사이." },
+    { "ipa": "ɪ", "slug": "ih", "say": "i, it", "kind": "vowel", "tip_ko": "'이'보다 힘을 빼고 짧게, '이'와 '에' 사이 소리예요." },
+    { "ipa": "ɛ", "slug": "eh", "say": "e, egg", "kind": "vowel", "tip_ko": "'에'를 짧게. 입은 '애'보다 덜 벌려요." },
+    { "ipa": "ʌ", "slug": "uh", "say": "u, up", "kind": "vowel", "tip_ko": "힘을 빼고 짧게 '어'. 입은 살짝만 벌려요." },
+    { "ipa": "ɑ", "slug": "ah", "say": "o, on", "kind": "vowel", "tip_ko": "입을 크게 벌리고 '아'에 가깝게 내요." },
+    { "ipa": "ɔ", "slug": "aw", "say": "aw", "kind": "vowel", "tip_ko": "입술을 약간 둥글게 하고 '오'와 '아' 사이로 내요." }
+  ],
+  "focus_phonemes": ["æ", "ɪ", "ʃ", "θ", "r", "l"],
+  "levels": [
+    { "level": 1, "title": "짧은 a /æ/", "new_phonemes": ["s", "æ", "t", "p", "m", "n", "k", "h", "b", "g"] },
+    { "level": 2, "title": "짧은 i /ɪ/", "new_phonemes": ["ɪ", "d", "f", "l", "r"] },
+    { "level": 3, "title": "sh /ʃ/", "new_phonemes": ["ʃ", "w", "ɛ", "ʌ", "ɑ"] },
+    { "level": 4, "title": "th /θ/", "new_phonemes": ["θ", "ɔ"] },
+    { "level": 5, "title": "r / l 구별", "new_phonemes": ["r", "l"] }
+  ]
+}
