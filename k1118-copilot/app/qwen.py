@@ -32,7 +32,7 @@ def client():
 
 
 def model(seat):
-    defaults = {'CLASSIFY': 'qwen4-max', 'AUDIT': 'qwen3.8-max', 'REFUTE': 'qwen3.7-plus', 'MAIN': 'qwen4-max', 'FALLBACK': 'qwen3.8-max'}
+    defaults = {'CLASSIFY': 'qwen4-max', 'AUDIT': 'qwen3.8-max', 'REFUTE': 'qwen4-35b-a3b', 'MAIN': 'qwen4-max', 'FALLBACK': 'qwen3.8-max'}
     return os.environ.get(f'K1118_{seat}_MODEL', defaults[seat])
 
 

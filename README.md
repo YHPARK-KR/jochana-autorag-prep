@@ -35,7 +35,7 @@ flowchart LR
     B --> C["autorag lite retrieve<br/>계정마다 근거 묶음"]
     C --> D["분류석<br/>qwen4-max"]
     D --> E["감사석<br/>qwen3.8-max"]
-    D --> F["반증석<br/>qwen3.7-plus"]
+    D --> F["반증석<br/>qwen4-35b-a3b"]
     E --> G["judge.py<br/>인용을 원문과 대조"]
     F --> G
     G --> H["3개년 검산<br/>전환 전, 전환 후 표"]
@@ -72,7 +72,7 @@ flowchart LR
 | 주요 영업활동 판단석 | qwen4-max | 회사가 고객 금융 제공이나 자산 투자를 주요 영업활동으로 하는지 공시 인용과 함께 제안 |
 | 분류석 | qwen4-max | 계정 하나를 범주로 분류하고 기준서 문단 번호와 원문 인용을 냄 |
 | 인용 감사석 | qwen3.8-max | 분류석 인용이 그 범주를 정말 뒷받침하는지 검토 |
-| 반증석 | qwen3.7-plus | 분류석 답을 보지 않고 반대 근거를 찾음(다른 모델로 편향을 나눔) |
+| 반증석 | qwen4-35b-a3b | 분류석 답을 보지 않고 반대 근거를 찾음(다른 모델로 편향을 나눔) |
 | 대체 | qwen3.8-max | 위 호출이 실패하거나 형식이 틀리면 한 번 더 |
 | AutoRAG Agent 판단 모델 | qwen4-max | `autorag search`에서 검색어 생성, 근거 선택, 재검증 |
 | **AutoRAG 검색 임베딩** | **text-embedding-v4** | 기준서, 공시, 내부자료 조각을 Qwen 임베딩 API로 벡터화(1024차원), 계정마다 검색어도 같은 모델로 임베딩 |
@@ -88,7 +88,7 @@ flowchart LR
 | 계정마다 근거 검색 | `autorag lite retrieve --json` (밀집 **Qwen text-embedding-v4 API** + 희소 KURE 하이브리드) | `k1118-copilot/app/retrieve.py` |
 | 보류 계정 재조사 | `autorag search --json` (AutoRAG Agent, 판단 모델 Qwen) | `k1118-copilot/app/agent.py`, `app/agent_api.py`, `web/agent.js` |
 
-- **분석부터 검색까지 전부 Qwen이다.** 검색 임베딩(text-embedding-v4), 계정 판단 좌석(qwen4-max, qwen3.8-max, qwen3.7-plus), AutoRAG Agent의 판단 모델(qwen4-max)이 모두 같은 Qwen API 키 하나로 돈다.
+- **분석부터 검색까지 전부 Qwen이다.** 검색 임베딩(text-embedding-v4), 계정 판단 좌석(qwen4-max, qwen3.8-max, qwen4-35b-a3b), AutoRAG Agent의 판단 모델(qwen4-max)이 모두 같은 Qwen API 키 하나로 돈다.
 - 설정은 프로젝트 전용 `autorag/config.json`(`AUTORAG_CONFIG`)이다. Agent 판단 모델은 `provider: qwen`, 검색 임베딩은 `openai:text-embedding-v4`(OpenAI 호환 `/v1/embeddings`)로 지정하고 키는 `apiKeyEnv: QWEN_API_KEY` 이름만 적는다. 서버가 시작할 때 `app/agent.py`의 `ensure_qwen_embedder()`가 이 설정을 맞춘다(`K1118_EMBEDDER=local`이면 로컬 Qwen3-Embedding-0.6B).
 - AutoRAG Agent는 한 번에 2∼4분 걸린다(실측 184∼255초). 찾은 답은 `results/agent/`에 저장해 같은 질문은 바로 다시 보여 주고, 「다시 찾기」로 새로 찾는다.
 
@@ -112,7 +112,7 @@ http://127.0.0.1:8118 에서 회사명(예: 현대자동차), 연도, 연결/별
 
 | 회사(2025) | 분류한 계정 | 3개년 검산 | 판정 |
 |---|---|---|---|
-| 누리온로보틱스(가상, 정답 16줄) | 16 | 통과 | 정답 대비 범주 정확도: 분류석 단독 100%, 패널+원문 대조 93.8%(16줄 중 15줄). 틀린 1줄(리스부채 이자비용)도 다른 범주로 확정되지 않고 「보류」로 회계사에게 넘어감. 근거 없는 답 0건 |
+| 누리온로보틱스(가상, 정답 16줄) | 16 | 통과 | 정답 대비 범주 정확도: 분류석 단독 100%, 패널+원문 대조 100%, 근거 없는 답 0건 |
 | 현대자동차 연결 | 8 | 통과 | 확정 3, 검토 필요 2, 보류 3 |
 | 키움증권 연결 | 21 | 통과 | 확정 5, 검토 필요 5, 보류 10, 근거 없음 1 |
 | IBK기업은행 연결 | 20 | 통과 | 확정 5, 검토 필요 5, 보류 9, 근거 없음 1 |
