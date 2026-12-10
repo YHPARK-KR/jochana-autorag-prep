@@ -108,6 +108,11 @@ class Judge(unittest.TestCase):
         d = judge.decide(self.cls(quotes=[{'n': 2, 'text': '이자수익은 영업 범주에 분류한다'}]), {'ok': True}, {}, EV, KNOWN)
         self.assertEqual((d['status'], d['category']), ('근거 없음', '보류'))
 
+    def test_wrong_number_real_quote_is_fixed(self):
+        q = [{'n': 2, 'text': '투자 범주에 분류한다'}, {'n': 1, 'text': '예금이자수익 1,200백만원'}]
+        d = judge.decide(self.cls(quotes=q), {'ok': True}, {'objection': 'none'}, EV, KNOWN)
+        self.assertEqual((d['status'], [x['n'] for x in q]), ('확정', [1, 2]))
+
     def test_unknown_paragraph_is_ungrounded(self):
         d = judge.decide(self.cls(paragraphs=['53', 'B999']), {'ok': True}, {}, EV, KNOWN)
         self.assertEqual(d['status'], '근거 없음')

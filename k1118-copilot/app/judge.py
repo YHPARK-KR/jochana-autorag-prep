@@ -22,13 +22,20 @@ def quote_problems(quotes, evidence):
     if not quotes:
         return ['인용이 없음']
     for q in quotes:
+        t = squash(q.get('text'))
         try:
             ev = evidence[int(q.get('n')) - 1]
         except (TypeError, ValueError, IndexError):
-            probs.append(f"근거 번호 {q.get('n')}가 없음")
+            ev = None
+        if ev is not None and len(t) >= 6 and t in squash(ev['text']):
             continue
-        t = squash(q.get('text'))
-        if len(t) < 6 or t not in squash(ev['text']):
+        # 문장은 그대로인데 번호만 틀린 인용(실제 Qwen 실행에서 나옴)은 맞는 근거 번호로 고쳐 통과시킨다
+        hit = next((i for i, e in enumerate(evidence) if len(t) >= 6 and t in squash(e['text'])), None)
+        if hit is not None:
+            q['n'] = hit + 1
+        elif ev is None:
+            probs.append(f"근거 번호 {q.get('n')}가 없음")
+        else:
             probs.append(f"근거 {q.get('n')}에 인용 문장이 없음: {str(q.get('text'))[:40]}")
     return probs
 

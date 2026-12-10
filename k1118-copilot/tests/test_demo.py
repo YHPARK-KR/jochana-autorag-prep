@@ -1,7 +1,9 @@
 """시연 시나리오 끝까지 돌리기(키·네트워크 불필요): 가상 회사 누리온로보틱스 + 가상 다온회계법인 내부자료.
 Qwen 자리에는 근거 원문만 인용하는 가짜 좌석을 넣고, 검색·판정·3개년 손익계산서는 실제 코드로 돈다."""
 import re
+import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from app import convert, corpus, qwen, retrieve
@@ -46,7 +48,8 @@ class Demo(unittest.TestCase):
         def no_autorag(*a, **k):
             raise RuntimeError('시험에서는 AutoRAG를 끈다')
         with mock.patch.object(qwen, 'ready', return_value=True), mock.patch('app.seats.chat_json', fake_chat), \
-                mock.patch.object(corpus, 'refresh', return_value=(False, '시험')), mock.patch.object(retrieve, 'autorag', no_autorag):
+                mock.patch.object(corpus, 'refresh', return_value=(False, '시험')), mock.patch.object(retrieve, 'autorag', no_autorag), \
+                tempfile.TemporaryDirectory() as tmp, mock.patch.object(convert, 'RESULTS', Path(tmp)):   # 실제 Qwen 결과 파일을 덮어쓰지 않게
             r = convert.convert('누리온로보틱스', 2025, 'CFS')
         self.assertEqual(r['main']['mode'], 'finance')
         self.assertTrue(r['shape_ok'])
