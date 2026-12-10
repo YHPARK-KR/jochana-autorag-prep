@@ -7,6 +7,8 @@
 
 Build with Qwen: AutoRAG Hackathon 2026 자유 아이디어 트랙, 팀 jochana(박윤환, 이경민)
 
+**시연 영상(2분 35초): https://youtu.be/pK27HSs4keU**
+
 ## 1. 해결할 문제: 시행까지 3주
 
 ```mermaid
