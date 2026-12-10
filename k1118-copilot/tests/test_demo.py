@@ -66,5 +66,34 @@ class Demo(unittest.TestCase):
         self.assertEqual(r['unit'], '백만원')
 
 
+    def test_accountant_splits_hold_line_and_record_is_reused(self):
+        """회계사가 보류 줄(외환차익)을 감사조서 비율 85:15로 나눠 저장 → 3개년 표가 다시 맞고, 다음 변환은 그 기록을 바로 쓴다."""
+        from app import review
+        def no_autorag(*a, **k):
+            raise RuntimeError('시험에서는 AutoRAG를 끈다')
+        with mock.patch.object(qwen, 'ready', return_value=True), mock.patch('app.seats.chat_json', fake_chat), \
+                mock.patch.object(corpus, 'refresh', return_value=(False, '시험')), mock.patch.object(retrieve, 'autorag', no_autorag), \
+                tempfile.TemporaryDirectory() as tmp, mock.patch.object(convert, 'RESULTS', Path(tmp)), \
+                mock.patch.object(review, 'path', lambda c: Path(tmp) / f'판단기록_{c}.md'):
+            r = convert.convert('누리온로보틱스', 2025, 'CFS')
+            fx = next(l for l in r['lines'] if l['name'] == '외환차익')
+            with self.assertRaises(ValueError):
+                convert.accept('누리온로보틱스', 2025, 'CFS', r['mode'], fx['order'], [{'category': '영업', 'share': 0.5}])
+            r2 = convert.accept('누리온로보틱스', 2025, 'CFS', r['mode'], fx['order'],
+                                [{'category': '영업', 'share': 0.85}, {'category': '재무', 'share': 0.15}], '감사조서 원천 분석')
+            again = convert.convert('누리온로보틱스', 2025, 'CFS')
+        self.assertTrue(r2['statement']['ok'], r2['statement']['checks'])
+        d = next(l for l in r2['lines'] if l['name'] == '외환차익')['decision']
+        self.assertEqual((d['status'], d['category'], d['ai']['status']), ('회계사 확정', '영업', '보류'))
+        parts = [row for row in r2['statement']['rows'] if row.get('name', '').startswith('외환차익 —')]
+        self.assertEqual([p['name'] for p in parts], ['외환차익 — 영업분 85%', '외환차익 — 재무분 15%'])
+        self.assertEqual([sum(v) for v in zip(*[p['value'] for p in parts])], fx['value'])      # 조각 합 = 원래 금액(반올림 차이 없음)
+        self.assertNotIn('외환차익', [x['name'] for x in r2['lines'] if x['decision']['status'] == '보류'])
+        d2 = next(l for l in again['lines'] if l['name'] == '외환차익')
+        self.assertEqual((d2['decision']['status'], d2['retrieval'].split(' ')[0]), ('회계사 확정', 'record'))
+        self.assertTrue(again['statement']['ok'])
+        self.assertEqual(again['usage']['qwen']['fake-qwen']['calls'], 1 + 15 * 3)                   # 기록된 줄은 좌석을 부르지 않음
+
+
 if __name__ == '__main__':
     unittest.main()

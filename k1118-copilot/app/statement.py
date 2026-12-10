@@ -214,3 +214,26 @@ def bridge(shaped, cats, new_op):
     end = [(op['amounts'][k] or 0) + sum(m['value'][k] or 0 for m in moves) for k in range(n)]
     return {'start': op['amounts'], 'start_name': op['name'], 'moves': moves, 'end': end,
             'ok': all(abs(end[k] - new_op[k]) <= TOL for k in range(n))}
+
+
+def apply_splits(shaped, cats, splits):
+    """splits: 줄 order → [{'category', 'share'}]. 회계사가 원천별로 나눈 줄을 범주별 조각 줄로 바꾼 shaped·cats를 돌려준다.
+    shortcut: 3개년에 같은 비율을 쓴다(감사조서가 연도별 비율 차이 ±2%p로 본 경우). 연도마다 비율이 크게 다르면 기간별 비율로 바꾼다."""
+    if not splits:
+        return shaped, cats
+    pl, cats = [], dict(cats)
+    for l in shaped['pl']:
+        parts = splits.get(l['order']) if l['kind'] == 'item' else None
+        if not parts:
+            pl.append(l)
+            continue
+        left = list(l['value'])
+        for i, p in enumerate(parts):
+            last = i == len(parts) - 1
+            v = left if last else [None if a is None else round(a * p['share']) for a in l['value']]
+            if not last:
+                left = [None if a is None else a - b for a, b in zip(left, v)]
+            o = l['order'] + (i + 1) / 10
+            pl.append(dict(l, order=o, name=f"{l['name']} — {p['category']}분 {p['share']:.0%}", value=v, part_of=l['order']))
+            cats[o] = p['category']
+    return dict(shaped, pl=pl), cats

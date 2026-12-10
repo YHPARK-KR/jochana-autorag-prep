@@ -4,16 +4,15 @@ import queue
 import threading
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Body, FastAPI, HTTPException
 from fastapi.responses import FileResponse, StreamingResponse
 
-from . import agent_api, qwen_api, convert as conv, dart, judge, statement
+from . import agent_api, convert as conv, dart, judge, statement
 from .env import load
 
 load()
 app = FastAPI(title='k1118-copilot')
 app.include_router(agent_api.router)          # /api/agent: AutoRAG Agent(판단 모델 Qwen)로 더 찾기
-app.include_router(qwen_api.router)           # /api/qwen: Qwen API 연결 상태·키 입력·연결 시험·호출 기록
 WEB = Path(__file__).resolve().parent.parent / 'web'
 
 
@@ -49,6 +48,22 @@ def result(name: str):
         r['original'] = conv.original_of(statement.shape(f['lines']))
         r.setdefault('unit', f.get('unit'))
     return r
+
+
+@app.get('/review.js')
+def review_js():
+    return FileResponse(WEB / 'review.js', media_type='text/javascript')
+
+
+@app.post('/api/accept')
+def accept(b: dict = Body(...)):
+    """회계사 판단 저장: {company, year, fs, mode, order, parts: [{category, share}], note} → 다시 계산한 결과."""
+    try:
+        return conv.accept(str(b['company']), int(b['year']), str(b['fs']), str(b['mode']), b['order'], b['parts'], str(b.get('note', ''))[:300])
+    except FileNotFoundError as e:
+        raise HTTPException(404, f'결과나 저장본이 없습니다: {e}')
+    except (KeyError, TypeError, ValueError) as e:
+        raise HTTPException(400, str(e))
 
 
 @app.get('/api/convert')

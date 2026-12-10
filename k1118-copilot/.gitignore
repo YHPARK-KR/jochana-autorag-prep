@@ -7,5 +7,7 @@ corpus/company/
 corpus/firm/*
 !corpus/firm/README.md
 !corpus/firm/가상_*.md
-results/
+results/*
+!results/누리온로보틱스_2025_CFS_finance.json
 node_modules/
+.claude/
