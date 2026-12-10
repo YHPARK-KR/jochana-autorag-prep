@@ -15,7 +15,7 @@ META = {'model': 'fake-qwen', 'ms': 0, 'tries': [{'model': 'fake-qwen', 'ok': Tr
 
 
 def blocks(user):
-    return {int(n): t for n, t in re.findall(r'\[(\d+)\] \([^)]*\)\n(.*?)(?=\n\n\[\d+\] \(|\Z)', user, re.S)}
+    return {int(n): t for n, t in re.findall(r'\[(\d+)\] \([^\n]*\)\n(.*?)(?=\n\n\[\d+\] \(|\Z)', user, re.S)}
 
 
 def quote(ev, word=''):

@@ -127,6 +127,15 @@ class Judge(unittest.TestCase):
         d = judge.decide(self.cls(), {'ok': True}, ref, EV, KNOWN)
         self.assertEqual((d['status'], d['category']), ('검토 필요', '투자'))
 
+    def test_mixed_source_quoting_only_standard_is_review(self):
+        ref = {'objection': 'mixed_source', 'alt_category': '재무', 'quotes': [{'n': 1, 'text': '투자 범주에 분류한다'}], 'reason': '그럴 수 있음'}
+        d = judge.decide(self.cls(), {'ok': True}, ref, EV, KNOWN)
+        self.assertEqual(d['status'], '검토 필요')
+
+    def test_audit_problem_as_string(self):
+        d = judge.decide(self.cls(), {'ok': False, 'problems': '인용이 잘림'}, {'objection': 'none'}, EV, KNOWN)
+        self.assertEqual(d['reasons'], ['감사석: 인용이 잘림'])
+
     def test_other_client_firm_doc(self):
         from app import retrieve
         self.assertTrue(retrieve.other_client('# 계정 매핑표 — 누리온로보틱스(가상) 2025', '현대자동차'))

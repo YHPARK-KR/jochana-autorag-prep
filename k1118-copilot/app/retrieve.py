@@ -52,7 +52,10 @@ def keyword(query, k, scope=None):
     for f in corpus.CORPUS.rglob('*.md'):
         if scope and kind_of(str(f)) not in scope:
             continue
-        t = f.read_text(encoding='utf-8', errors='replace')
+        try:
+            t = f.read_text(encoding='utf-8', errors='replace')
+        except FileNotFoundError:                 # 다른 변환이 그 회사 공시 폴더를 다시 쓰는 중
+            continue
         score = len(q & grams(t)) / (len(q) or 1)
         hits.append((score, str(f), t))
     hits.sort(key=lambda h: -h[0])
