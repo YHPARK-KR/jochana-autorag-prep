@@ -22,6 +22,7 @@ colors:
   water-deep: "#335e74"
   danger: "#b02a2d"
   danger-soft: "#ffdfdc"
+  annot: "#e3262d"
 typography:
   display:
     fontFamily: Pretendard
@@ -121,6 +122,11 @@ hallmark: furrow
 - 주 버튼: 귤색 채우기+잉크 글자, 위쪽 밝은 안쪽 선, 누르면 1px 내려감. 보조 버튼: 종이색+`rule` 테두리.
 - 판정 표지: 테두리 없는 연한 바탕+진한 글자.
 - 범주 줄 표시: 첫 칸 앞 8px 사각 표지(색 띠 `border-left` 대신).
+
+## Video
+
+- 시연 영상(`docs/video/`)은 이 화면과 같은 토큰을 쓴다. 장면 카드 1920x1080, 제목 Pretendard 700, 숫자 Red Hat Mono.
+- 강조 상자 `annot` #e3262d: 영상에서 짚는 곳에만 4px 빨간 테두리 상자와 빨간 이름표를 붙인다. 화면 앱 자체에는 쓰지 않는다. 한 장면에 상자 두 개까지.
 
 ## Do's and Don'ts
 
