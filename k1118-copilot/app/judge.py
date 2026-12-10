@@ -1,0 +1,71 @@
+"""원문 대조 판정. 모델 좌석들의 답을 다수결로 합치지 않는다. 인용이 근거 원문에 실제로 있는지, 문단이 기준서 코퍼스에 있는지를
+코드가 확인하고 상태(확정·검토 필요·보류·근거 없음)를 정한다."""
+import re
+
+CATEGORIES = ('영업', '투자', '재무', '보류')
+MODES = ('none', 'invest', 'finance', 'both')
+
+
+def squash(s):
+    return re.sub(r'[\s·.,"\'“”‘’()\[\]]', '', s or '')
+
+
+def para_key(p):
+    """'53(a)' '문단 B48(c)' 'B48' → '53' 'B48'. 형식이 아니면 None."""
+    m = re.search(r'(B?\d{1,3})', str(p).upper().replace('문단', ''))
+    return m.group(1) if m else None
+
+
+def quote_problems(quotes, evidence):
+    """인용마다 번호가 있고 그 근거 원문에 문장이 그대로 있는지. 문제 목록을 돌려준다(빈 목록이면 통과)."""
+    probs = []
+    if not quotes:
+        return ['인용이 없음']
+    for q in quotes:
+        try:
+            ev = evidence[int(q.get('n')) - 1]
+        except (TypeError, ValueError, IndexError):
+            probs.append(f"근거 번호 {q.get('n')}가 없음")
+            continue
+        t = squash(q.get('text'))
+        if len(t) < 6 or t not in squash(ev['text']):
+            probs.append(f"근거 {q.get('n')}에 인용 문장이 없음: {str(q.get('text'))[:40]}")
+    return probs
+
+
+def para_problems(paras, known):
+    keys = [para_key(p) for p in paras or []]
+    return [f'기준서 코퍼스에 없는 문단: {p}' for p, k in zip(paras or [], keys) if k not in known]
+
+
+def decide(cls, audit, refute, evidence, known):
+    """cls: 분류석 {category, paragraphs, quotes, reason}, audit: 감사석 {ok, problems}, refute: 반증석 {objection, alt_category, quotes, reason}"""
+    cat = cls.get('category')
+    grounding = quote_problems(cls.get('quotes'), evidence) + para_problems(cls.get('paragraphs'), known)
+    if cat not in CATEGORIES:
+        grounding.append(f'범주 값이 올바르지 않음: {cat}')
+    out = {'grounded': not grounding, 'reasons': []}
+    if grounding:
+        return dict(out, category='보류', status='근거 없음', reasons=grounding)
+    obj = (refute or {}).get('objection', 'none')
+    refute_ok = not quote_problems((refute or {}).get('quotes'), evidence)
+    if cat == '보류':
+        return dict(out, category='보류', status='보류', reasons=[cls.get('reason', '')])
+    if obj == 'mixed_source' and refute_ok:
+        return dict(out, category='보류', status='보류', reasons=['반증석: 원천에 따라 범주가 갈림 — ' + refute.get('reason', '')], proposed=cat)
+    if obj == 'other_category' and refute_ok and refute.get('alt_category') in CATEGORIES and refute.get('alt_category') != cat:
+        return dict(out, category=cat, status='검토 필요', alt=refute['alt_category'], reasons=['반증석: ' + refute.get('reason', '')])
+    if audit and audit.get('ok') is False and audit.get('problems'):
+        return dict(out, category=cat, status='검토 필요', reasons=['감사석: ' + '; '.join(str(p) for p in audit['problems'])[:300]])
+    return dict(out, category=cat, status='확정')
+
+
+def decide_mode(ans, evidence):
+    """주된 사업활동 판단석의 답 → 인용이 맞으면 제안 그대로, 아니면 none으로 두고 근거 없음 표시."""
+    mode = ans.get('mode')
+    probs = quote_problems(ans.get('quotes'), evidence)
+    if mode not in MODES:
+        probs.append(f'mode 값이 올바르지 않음: {mode}')
+    if probs:
+        return {'mode': 'none', 'status': '근거 없음', 'reasons': probs}
+    return {'mode': mode, 'status': '제안', 'reasons': [ans.get('reason', '')]}

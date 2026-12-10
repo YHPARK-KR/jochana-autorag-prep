@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>k1118-copilot</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1d2330;--mute:#5d6576;--line:#dde1e8;--acc:#2f5aa8;--ok:#1f7a4d;--warn:#a5650a;--hold:#596273;--bad:#b3261e;--hl:#fff3bf}
+@media (prefers-color-scheme:dark){:root{--bg:#14171c;--card:#1c2028;--ink:#e6e9ef;--mute:#9aa3b2;--line:#2e3440;--acc:#7aa2f7;--ok:#5ec48f;--warn:#e0a54a;--hold:#9aa3b2;--bad:#f2796f;--hl:#4a3f12}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,"Malgun Gothic",sans-serif}
+header{padding:16px 20px;border-bottom:1px solid var(--line);background:var(--card)}h1{margin:0;font-size:18px}header p{margin:4px 0 0;color:var(--mute)}
+main{max-width:1200px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:15px}
+form{display:flex;flex-wrap:wrap;gap:8px;align-items:end}label{display:flex;flex-direction:column;font-size:12px;color:var(--mute);gap:3px}
+input,select,button{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+button{background:var(--acc);color:#fff;border-color:var(--acc);cursor:pointer}button.sub{background:transparent;color:var(--acc)}
+button:disabled{opacity:.5;cursor:default}
+#log{font:12px/1.6 ui-monospace,Consolas,monospace;color:var(--mute);max-height:160px;overflow:auto;white-space:pre-wrap;margin:0}
+.banner{padding:8px 12px;border-radius:6px;margin-bottom:10px;font-weight:600}.banner.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.banner.bad{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}td.n,th.n{text-align:right;white-space:nowrap}
+tr.head td{font-weight:700;background:color-mix(in srgb,var(--acc) 8%,transparent)}tr.sub td{font-weight:700;border-top:2px solid var(--line)}
+tr.item{cursor:pointer}tr.item:hover td{background:color-mix(in srgb,var(--acc) 6%,transparent)}tr.sel td{background:var(--hl)}
+tr.item td:first-child{padding-left:22px}tr.oci td{color:var(--mute)}
+.b{display:inline-block;padding:0 7px;border-radius:10px;font-size:12px;font-weight:600;white-space:nowrap}
+.b.확정{color:var(--ok);border:1px solid var(--ok)}.b.검토{color:var(--warn);border:1px solid var(--warn)}.b.보류{color:var(--hold);border:1px solid var(--hold)}.b.근거{color:var(--bad);border:1px solid var(--bad)}.b.제안{color:var(--acc);border:1px solid var(--acc)}
+.ev{border-left:3px solid var(--line);padding:4px 10px;margin:6px 0;font-size:13px;white-space:pre-wrap}.ev b{color:var(--mute);font-weight:600}
+mark{background:var(--hl);color:inherit}.mute{color:var(--mute)}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+ul{margin:4px 0;padding-left:18px}.hidden{display:none}
+</style>
+</head>
+<body>
+<header><h1>k1118-copilot · K-IFRS 1118호 3개년 손익계산서 초안</h1>
+<p>계정마다 기준서·공시·내부자료를 AutoRAG로 찾고, Qwen 좌석이 분류·감사·반증한 뒤, 인용 원문과 합계는 코드가 대조합니다. 결과는 초안이며 실무자 검토가 필요합니다.</p></header>
+<main>
+<section class="card">
+  <form id="f">
+    <label>회사명(공시 표기)<input id="company" list="cands" required placeholder="삼성전자" autocomplete="off"></label>
+    <datalist id="cands"></datalist>
+    <label>회계연도<input id="year" type="number" value="2025" min="2000" max="2100" style="width:90px"></label>
+    <label>재무제표<select id="fs"><option value="CFS">연결</option><option value="OFS">별도</option></select></label>
+    <label>주요 영업활동 전제<select id="mode"><option value="">AI 제안값 사용</option><option value="none">없음(일반)</option><option value="invest">자산 투자</option><option value="finance">고객 금융</option><option value="both">둘 다</option></select></label>
+    <label class="row" style="flex-direction:row;align-items:center"><input id="refresh" type="checkbox"> 공시 다시 받기</label>
+    <button id="go">변환</button>
+    <label>저장된 결과<select id="saved"><option value="">열기…</option></select></label>
+  </form>
+</section>
+<section class="card hidden" id="prog"><h2>진행</h2><pre id="log"></pre></section>
+<div id="out"></div>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const won = v => v == null ? '-' : (v < 0 ? '(' + Math.abs(v).toLocaleString() + ')' : v.toLocaleString());
+const badge = s => `<span class="b ${esc(String(s).split(' ')[0])}">${esc(s)}</span>`;
+const MODE = {none:'없음(일반 회사)', invest:'자산 투자', finance:'고객 금융 제공', both:'자산 투자 + 고객 금융'};
+let R = null;
+
+async function loadSaved(){
+  const names = await (await fetch('/api/results')).json();
+  $('#saved').innerHTML = '<option value="">열기…</option>' + names.map(n => `<option>${esc(n)}</option>`).join('');
+}
+$('#saved').onchange = async e => { if (e.target.value) show(await (await fetch('/api/results/' + encodeURIComponent(e.target.value))).json()); };
+let t; $('#company').oninput = e => { clearTimeout(t); t = setTimeout(async () => {
+  const c = await (await fetch('/api/suggest?q=' + encodeURIComponent(e.target.value))).json();
+  $('#cands').innerHTML = c.map(x => `<option value="${esc(x)}">`).join(''); }, 300); };
+
+$('#f').onsubmit = e => {
+  e.preventDefault(); $('#go').disabled = true; $('#prog').classList.remove('hidden'); $('#log').textContent = ''; $('#out').innerHTML = '';
+  const p = new URLSearchParams({company: $('#company').value.trim(), year: $('#year').value, fs: $('#fs').value, mode: $('#mode').value, refresh: $('#refresh').checked});
+  const es = new EventSource('/api/convert?' + p);
+  const log = s => { $('#log').textContent += s + '\n'; $('#log').scrollTop = 1e9; };
+  es.onmessage = async m => {
+    const {type, data} = JSON.parse(m.data);
+    if (type === 'stage') log(data);
+    else if (type === 'main') log(`주요 영업활동: AI 제안 ${MODE[data.suggested]} (${data.status}) → 사용 ${MODE[data.used]}`);
+    else if (type === 'line') log(`[${data.done}/${data.total}] ${data.name} → ${data.category} · ${data.status}   (검색 ${data.retrieval} · Qwen ${data.models.filter(Boolean).join(', ')})`);
+    else if (type === 'result') { es.close(); $('#go').disabled = false; loadSaved(); show(await (await fetch('/api/results/' + encodeURIComponent(data))).json()); }
+    else if (type === 'error') { es.close(); $('#go').disabled = false; log('오류: ' + data); }
+  };
+  es.onerror = () => { es.close(); $('#go').disabled = false; };
+};
+
+function show(r){
+  R = r; const P = r.periods, st = r.statement, byOrder = Object.fromEntries(r.lines.map(l => [l.order, l]));
+  const fails = st.checks.filter(c => !c.ok);
+  let h = `<section class="card"><div class="banner ${st.ok && r.shape_ok ? 'ok' : 'bad'}">${st.ok && r.shape_ok
+      ? '검산 통과: 3개년 모두 재분류 후 세전이익·당기순이익이 보고 금액과 같습니다.'
+      : '검산 실패: 이 결과는 쓰지 마세요. ' + fails.map(c => `${P[c.period]} ${c.what} 계산 ${won(c.computed)} ≠ 보고 ${won(c.reported)}`).join(', ')}</div>
+    <div class="row mute">${esc(r.company)} · ${r.year} ${r.fs === 'CFS' ? '연결' : '별도'} · 출처 ${esc(r.source)} ${r.rcept_no ? '(접수번호 ' + esc(r.rcept_no) + ')' : ''} · ${r.seconds}초 · ${esc(r.created)}</div>
+    ${r.usage ? `<div class="row" style="margin-top:6px"><b>AutoRAG</b> ${Object.entries(r.usage.retrieval).map(([k, v]) => `${k === 'autorag' ? 'lite retrieve' : k + '(대체)'} ${v}회`).join(' · ')}
+      <b style="margin-left:12px">Qwen</b> ${Object.entries(r.usage.qwen).map(([k, v]) => `${esc(k)} ${v.ok}/${v.calls}회 ${v.tokens.toLocaleString()}토큰`).join(' · ')}</div>` : ''}
+    ${r.shape_notes.length ? '<ul>' + r.shape_notes.map(n => `<li class="mute">${esc(n)}</li>`).join('') + '</ul>' : ''}</section>`;
+  const m = r.main;
+  h += `<section class="card"><h2>주요 영업활동 (49문단, B30~B41) ${badge(m.status)}</h2>
+    <p>AI 제안: <b>${MODE[m.mode]}</b> · 이번 변환에 쓴 전제: <b>${MODE[r.mode]}</b> <span class="mute">(전제는 사람이 정합니다. 다르면 위에서 골라 다시 변환)</span></p>
+    <ul>${m.reasons.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${quotesHtml(m.answer.quotes, m.evidence)}</section>`;
+  h += `<section class="card"><h2>K-IFRS 1118호 손익계산서 (3개년 비교, 단위: 원)</h2>
+    <div class="row" style="margin-bottom:8px"><button class="sub" onclick="csv()">CSV로 받기</button><span class="mute">줄을 누르면 근거가 열립니다.</span></div>
+    <div class="tw"><table><thead><tr><th>항목</th><th>상태</th>${P.map(p => `<th class="n">${p}</th>`).join('')}</tr></thead><tbody>`;
+  for (const row of st.rows){
+    const l = byOrder[row.order];
+    h += `<tr class="${row.type}" ${l ? `data-o="${row.order}"` : ''}><td>${esc(row.name)}${row.note ? ` <span class="mute">(${esc(row.note)})</span>` : ''}</td>
+      <td>${l ? badge(l.decision.status) : ''}</td>${row.value.map(v => `<td class="n">${won(v)}</td>`).join('')}</tr>`;
+  }
+  h += '</tbody></table></div></section>';
+  if (r.bridge){
+    const b = r.bridge;
+    h += `<section class="card"><h2>현행 영업이익 → 1118호 영업손익 ${b.ok ? '' : badge('근거 없음 · 차이표 불일치')}</h2><div class="tw"><table>
+      <thead><tr><th>항목</th><th>이동</th>${P.map(p => `<th class="n">${p}</th>`).join('')}</tr></thead><tbody>
+      <tr class="sub"><td>현행 ${esc(b.start_name)}</td><td></td>${b.start.map(v => `<td class="n">${won(v)}</td>`).join('')}</tr>
+      ${b.moves.map(x => `<tr><td>${esc(x.name)}</td><td>${esc(x.dir)}</td>${x.value.map(v => `<td class="n">${won(v)}</td>`).join('')}</tr>`).join('')}
+      <tr class="sub"><td>1118호 영업손익</td><td></td>${b.end.map(v => `<td class="n">${won(v)}</td>`).join('')}</tr></tbody></table></div></section>`;
+  }
+  const cnt = s => r.lines.filter(l => l.decision.status === s).length;
+  h += `<section class="card"><h2>계정별 판정 <span class="mute">확정 ${cnt('확정')} · 검토 필요 ${cnt('검토 필요')} · 보류 ${cnt('보류')} · 근거 없음 ${cnt('근거 없음')}</span></h2>
+    <div class="tw"><table><thead><tr><th>계정</th><th>현행 위치</th><th>범주</th><th>상태</th><th>문단</th><th>근거 검색</th></tr></thead><tbody>
+    ${r.lines.map(l => `<tr class="item" data-o="${l.order}"><td>${esc(l.name)}</td><td>${l.above_op ? '영업이익 위' : '영업이익 아래'}</td>
+      <td>${esc(l.decision.category)}${l.decision.alt ? ` <span class="mute">(대안 ${esc(l.decision.alt)})</span>` : ''}${l.decision.proposed ? ` <span class="mute">(분류석 ${esc(l.decision.proposed)})</span>` : ''}</td>
+      <td>${badge(l.decision.status)}</td><td>${esc((l.classify.paragraphs || []).join(', '))}</td><td class="mute">${esc(String(l.retrieval).split(' ')[0])}</td></tr>`).join('')}
+    </tbody></table></div></section><section class="card hidden" id="detail"></section>`;
+  $('#out').innerHTML = h;
+  document.querySelectorAll('tr[data-o]').forEach(tr => tr.onclick = () => detail(+tr.dataset.o));
+}
+
+function quotesHtml(quotes, ev){
+  return (quotes || []).map(q => { const e = ev[q.n - 1]; return e ? `<div class="ev"><b>[${q.n}] ${esc(e.kind)} · ${esc(e.ref)}</b>\n${hl(e.text, q.text)}</div>` : ''; }).join('');
+}
+function hl(text, q){
+  const i = q ? text.replace(/\s+/g, ' ').indexOf(String(q).replace(/\s+/g, ' ')) : -1, t = text.replace(/\s+/g, ' ');
+  return i < 0 ? esc(t.slice(0, 400)) : esc(t.slice(Math.max(0, i - 120), i)) + '<mark>' + esc(t.substr(i, q.length)) + '</mark>' + esc(t.slice(i + q.length, i + q.length + 160));
+}
+
+function detail(o){
+  const l = R.lines.find(x => x.order === o); if (!l) return;
+  document.querySelectorAll('tr.sel').forEach(x => x.classList.remove('sel'));
+  document.querySelectorAll(`tr[data-o="${o}"]`).forEach(x => x.classList.add('sel'));
+  const d = l.decision, c = l.classify, a = l.audit, f = l.refute, M = l.models;
+  const el = $('#detail'); el.classList.remove('hidden');
+  el.innerHTML = `<h2>${esc(l.name)} → ${esc(d.category)} ${badge(d.status)}</h2>
+    <p class="mute">XBRL ${esc(l.account_id || '-')} · 현행 ${l.above_op ? '영업이익 위' : '영업이익 아래'} · 근거 검색 ${esc(l.retrieval)}</p>
+    <h3>판정 (코드)</h3><ul>${(d.reasons.length ? d.reasons : ['인용 원문·문단 확인, 감사석·반증석 이의 없음']).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+    <h3>분류석 <span class="mute">${esc(M['분류석'].model || '실패')}</span></h3><p>${esc(c.category)} · 문단 ${esc((c.paragraphs || []).join(', '))} — ${esc(c.reason)}</p>${quotesHtml(c.quotes, l.evidence)}
+    <h3>감사석 <span class="mute">${esc(M['감사석'].model || '실패')}</span></h3><p>${a.ok === false ? '문제 있음' : '이의 없음'}${(a.problems || []).length ? ': ' + esc(a.problems.join('; ')) : ''}</p>
+    <h3>반증석 <span class="mute">${esc(M['반증석'].model || '실패')}</span></h3><p>${esc(f.objection || '-')}${f.alt_category ? ' → ' + esc(f.alt_category) : ''} — ${esc(f.reason || '')}</p>${quotesHtml(f.quotes, l.evidence)}
+    <details><summary>근거 묶음 ${l.evidence.length}건 전체</summary>${l.evidence.map(e => `<div class="ev"><b>[${e.n}] ${esc(e.kind)} · ${esc(e.ref)}</b>\n${esc(e.text.slice(0, 600))}</div>`).join('')}</details>`;
+  el.scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+
+function csv(){
+  const by = Object.fromEntries(R.lines.map(l => [l.order, l]));
+  const rows = [['구분', '항목', '범주', '상태', '적용 문단', ...R.periods]];
+  for (const r of R.statement.rows){
+    const l = by[r.order];
+    rows.push([r.type, r.name, l ? l.decision.category : '', l ? l.decision.status : '', l ? (l.classify.paragraphs || []).join(' ') : '', ...(r.value || []).map(v => v ?? '')]);
+  }
+  const text = '﻿' + rows.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type: 'text/csv'}));
+  a.download = `${R.company}_${R.year}_${R.fs}_K-IFRS1118.csv`; a.click();
+}
+loadSaved();
+</script>
+</body>
+</html>
