@@ -1,0 +1,65 @@
+"""시연 시나리오 끝까지 돌리기(키·네트워크 불필요): 가상 회사 누리온로보틱스 + 가상 다온회계법인 내부자료.
+Qwen 자리에는 근거 원문만 인용하는 가짜 좌석을 넣고, 검색·판정·3개년 손익계산서는 실제 코드로 돈다."""
+import re
+import unittest
+from unittest import mock
+
+from app import convert, corpus, qwen, retrieve
+
+GOLD = {'할부금융 이자수익': '영업', '투자부동산 임대수익': '투자', '예금이자수익': '투자', '사채 이자비용': '재무',
+        '리스부채 이자비용': '재무', '할부금융 차입금 이자비용': '영업', '관계기업투자손익 (주석 12)': '투자',
+        '당기손익-공정가치측정금융자산 평가이익': '투자'}
+META = {'model': 'fake-qwen', 'ms': 0, 'tries': [{'model': 'fake-qwen', 'ok': True, 'tokens': 0}]}
+
+
+def blocks(user):
+    return {int(n): t for n, t in re.findall(r'\[(\d+)\] \([^)]*\)\n(.*?)(?=\n\n\[\d+\] \(|\Z)', user, re.S)}
+
+
+def quote(ev, word=''):
+    """word가 든 근거에서 그 단어 주변 20자를 원문 그대로 인용한다."""
+    for n, t in ev.items():
+        body = t.split('\n', 1)[-1]
+        i = body.find(word)
+        if i >= 0 and len(body) >= 10:
+            return {'n': n, 'text': body[max(0, i - 5):max(0, i - 5) + 20]}
+    n, t = next(iter(ev.items()))
+    return {'n': n, 'text': t.split('\n', 1)[-1][:20]}
+
+
+def fake_chat(seat, system, user, need):
+    ev = blocks(user)
+    name = (re.search(r'계정: (.+)', user) or [None, ''])[1]
+    if seat == 'MAIN':
+        return {'mode': 'finance', 'quotes': [quote(ev, '할부금융')], 'reason': '고객 금융'}, META
+    if seat == 'CLASSIFY':
+        return {'category': GOLD.get(name, '영업'), 'paragraphs': ['47'], 'quotes': [quote(ev)], 'reason': '시험'}, META
+    if seat == 'AUDIT':
+        return {'ok': True, 'problems': []}, META
+    if name.startswith('외환'):
+        return {'objection': 'mixed_source', 'alt_category': '재무', 'quotes': [quote(ev, '섞여')], 'reason': '사채 환산분'}, META
+    return {'objection': 'none', 'alt_category': '', 'quotes': [], 'reason': ''}, META
+
+
+class Demo(unittest.TestCase):
+    def test_nurion_end_to_end(self):
+        def no_autorag(*a, **k):
+            raise RuntimeError('시험에서는 AutoRAG를 끈다')
+        with mock.patch.object(qwen, 'ready', return_value=True), mock.patch('app.seats.chat_json', fake_chat), \
+                mock.patch.object(corpus, 'refresh', return_value=(False, '시험')), mock.patch.object(retrieve, 'autorag', no_autorag):
+            r = convert.convert('누리온로보틱스', 2025, 'CFS')
+        self.assertEqual(r['main']['mode'], 'finance')
+        self.assertTrue(r['shape_ok'])
+        self.assertTrue(r['statement']['ok'], r['statement']['checks'])          # 3개년 세전이익·당기순이익 일치
+        by = {l['name']: l['decision'] for l in r['lines']}
+        self.assertEqual(len(by), 16)
+        self.assertEqual(by['외환차익']['status'], '보류')                         # 원천 혼재 → 반증석이 보류로
+        self.assertEqual(by['투자부동산 임대수익']['category'], '투자')            # 1차 매핑 초안의 오류를 따르지 않음
+        self.assertEqual(by['사채 이자비용']['category'], '재무')
+        kinds = {e['kind'] for l in r['lines'] for e in l['evidence']}
+        self.assertEqual(kinds, {'기준서', '공시', '내부자료'})
+        self.assertEqual(r['usage']['qwen']['fake-qwen']['calls'], 1 + 16 * 3)
+
+
+if __name__ == '__main__':
+    unittest.main()
