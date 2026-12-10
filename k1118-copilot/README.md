@@ -90,7 +90,7 @@ K-IFRS 1118호(IFRS 18) 전환 때 회계사가 만들어야 하는 **3개년 �
 
 검색은 AutoRAG(`@autorag/librarian`)가 맡는다. 변환 중 계정마다 `autorag lite retrieve`, 계정 상세에서는 AutoRAG Agent(`autorag search`)를 부른다.
 
-화면 위쪽 「Qwen API 연결」 칸에서 연결 주소·좌석별 모델·키(끝 4자리만)를 보이고, 「API 키 입력」 창으로 키를 넣거나(서버 메모리에만 둠) 「연결 시험」으로 실제 Qwen 호출 한 번을 해 볼 수 있다. 오른쪽 「실시간 호출 기록」에는 변환 중 좌석별 Qwen 호출과 AutoRAG Agent 호출이 시각·모델·걸린 시간·토큰과 함께 한 줄씩 쌓인다(`/api/qwen/status`·`/api/qwen/key`·`/api/qwen/ping`·`/api/qwen/calls`).
+화면 위쪽 「Qwen API 연결」 칸에서 연결 주소·좌석별 모델·키 설정 여부(값은 표시하지 않음)를 보이고, 「API 키 입력」 창으로 키를 넣거나(서버 메모리에만 둠) 「연결 시험」으로 실제 Qwen 호출 한 번을 해 볼 수 있다. 오른쪽 「실시간 호출 기록」에는 변환 중 좌석별 Qwen 호출과 AutoRAG Agent 호출이 시각·모델·걸린 시간·토큰과 함께 한 줄씩 쌓인다(`/api/qwen/status`·`/api/qwen/key`·`/api/qwen/ping`·`/api/qwen/calls`).
 
 ## 시연: 가상 회사와 가상 회계법인
 - 공시: `data/snapshots/누리온로보틱스_2025_CFS.json`. 산업용 로봇 제조사이면서 종속기업이 고객 할부금융을 제공한다(B32(b)). 그래서 65·56문단의 회계정책 선택, 외환차이 원천 혼재(B65~B68), 투자부동산·관계기업이 한 회사 안에 다 나온다.

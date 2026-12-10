@@ -1,4 +1,4 @@
-"""/api/qwen/*: Qwen API 연결 상태·키 입력·연결 시험·최근 호출 기록. 키 값은 응답에 싣지 않고 끝 4자리만 보인다."""
+"""/api/qwen/*: Qwen API 연결 상태·키 입력·연결 시험·최근 호출 기록. 키 값은 응답·화면에 전혀 싣지 않는다(운영진 공지: 저장소·영상에 키 노출 금지)."""
 import os
 import time
 from pathlib import Path
@@ -18,8 +18,8 @@ DEFAULT_BASE = 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1'
 def status():
     key = os.environ.get('QWEN_API_KEY', '')
     base = os.environ.get('QWEN_BASE_URL', DEFAULT_BASE)
-    return {'ready': bool(key), 'key': ('••••' + key[-4:]) if len(key) >= 8 else ('설정됨' if key else ''),
-            'base_host': urlparse(base).netloc, 'api': 'OpenAI 호환 /chat/completions',
+    return {'ready': bool(key), 'key': '설정됨(값은 화면에 표시하지 않음)' if key else '',
+            'base_host': '.'.join(['ws-…'] + urlparse(base).netloc.split('.')[1:]) if urlparse(base).netloc.startswith('ws-') else urlparse(base).netloc, 'api': 'OpenAI 호환 /chat/completions',
             'seats': [{'seat': '분류석', 'model': qwen.model('CLASSIFY')}, {'seat': '감사석', 'model': qwen.model('AUDIT')},
                       {'seat': '반증석', 'model': qwen.model('REFUTE')}, {'seat': '주요 영업활동', 'model': qwen.model('MAIN')},
                       {'seat': '대체', 'model': qwen.model('FALLBACK')},
@@ -59,8 +59,9 @@ def ping():
     m, t0 = qwen.model('CLASSIFY'), time.time()
     try:
         r = qwen.client().chat.completions.create(
-            model=m, temperature=0, max_tokens=40, extra_body={'enable_thinking': False},
-            messages=[{'role': 'user', 'content': 'K-IFRS 1118호의 손익 범주 다섯 개를 쉼표로만 나열하라.'}])
+            model=m, temperature=0, max_tokens=80, extra_body={'enable_thinking': False},
+            messages=[{'role': 'system', 'content': '너는 K-IFRS 1118호 전환을 돕는 회계 보조다. 한 줄로만 답한다.'},
+                      {'role': 'user', 'content': 'K-IFRS 1118호가 손익의 수익·비용을 나누는 다섯 범주 이름을 기준서 용어(영업, 투자, 재무, 법인세, 중단영업) 그대로 쉼표로 나열하고, 영업손익이 어떤 범주의 합인지 한 구절 덧붙여라.'}])
         ms, tok = int((time.time() - t0) * 1000), getattr(r.usage, 'total_tokens', None)
         qwen.record('연결 시험', m, ms, True, tok)
         return dict(status(), ok=True, model=m, ms=ms, tokens=tok, reply=(r.choices[0].message.content or '').strip()[:200])
