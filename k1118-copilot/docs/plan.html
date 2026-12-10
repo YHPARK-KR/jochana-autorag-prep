@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>k1118-copilot · Plan</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --font-sans:     'Geist', 'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif KR', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+    body { font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink); min-height: 100vh;
+           display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+    .frame { max-width: 1200px; width: 100%; }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em;
+               text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
+    h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400;
+         letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 1.5rem; }
+    .scroll { overflow-x: auto; }
+    svg { width: 100%; min-width: 1000px; display: block; }
+    p.note { margin-top: 1rem; color: var(--color-muted); font-size: 0.85rem; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Gantt · k1118-copilot · 2026-12-10</p>
+    <h1>오늘 남은 일: 실데이터로 3개사를 돌리고, 정답 세트로 채점한다</h1>
+    <div class="scroll">
+    <svg viewBox="0 0 1000 588" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="plan-title plan-desc">
+      <title id="plan-title">k1118-copilot 진행 계획</title>
+      <desc id="plan-desc">설계와 코어 구현은 끝났고, 실데이터 검증·Qwen 변환·정답 세트 라벨링을 병행한 뒤 A/B 채점과 데모 준비를 거쳐 17시 40분에 제출하는 계획.</desc>
+      <defs>
+        <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+          <circle cx="1" cy="1" r="0.9" fill="rgba(45,49,66,0.10)"/>
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill="#f5f5f5"/>
+      <rect width="100%" height="100%" fill="url(#dots)" opacity="0.55"/>
+
+      <!-- Phase zones -->
+      <rect x="12" y="76" width="952" height="132" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+      <rect x="12" y="212" width="952" height="212" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+      <rect x="12" y="428" width="952" height="92" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+      <text x="20" y="88" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" letter-spacing="0.14em">DONE</text>
+      <text x="20" y="224" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" letter-spacing="0.14em">IN PROGRESS</text>
+      <text x="20" y="440" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" letter-spacing="0.14em">SUBMIT</text>
+
+      <!-- Time axis: 13:00–18:00, 15분 = 38px, x = 200 + 38 × slot -->
+      <text x="200" y="52" fill="#2d3142" font-size="9" font-weight="600" font-family="'Geist Mono', monospace" text-anchor="middle">13:00</text>
+      <text x="352" y="52" fill="#2d3142" font-size="9" font-weight="600" font-family="'Geist Mono', monospace" text-anchor="middle">14:00</text>
+      <text x="504" y="52" fill="#2d3142" font-size="9" font-weight="600" font-family="'Geist Mono', monospace" text-anchor="middle">15:00</text>
+      <text x="656" y="52" fill="#2d3142" font-size="9" font-weight="600" font-family="'Geist Mono', monospace" text-anchor="middle">16:00</text>
+      <text x="808" y="52" fill="#2d3142" font-size="9" font-weight="600" font-family="'Geist Mono', monospace" text-anchor="middle">17:00</text>
+      <text x="960" y="52" fill="#2d3142" font-size="9" font-weight="600" font-family="'Geist Mono', monospace" text-anchor="middle">18:00</text>
+      <line x1="352" y1="60" x2="352" y2="520" stroke="rgba(45,49,66,0.06)" stroke-width="0.6"/>
+      <line x1="504" y1="60" x2="504" y2="520" stroke="rgba(45,49,66,0.06)" stroke-width="0.6"/>
+      <line x1="656" y1="60" x2="656" y2="520" stroke="rgba(45,49,66,0.06)" stroke-width="0.6"/>
+      <line x1="808" y1="60" x2="808" y2="520" stroke="rgba(45,49,66,0.06)" stroke-width="0.6"/>
+      <line x1="200" y1="64" x2="960" y2="64" stroke="rgba(45,49,66,0.20)" stroke-width="0.8"/>
+      <line x1="200" y1="36" x2="200" y2="520" stroke="rgba(45,49,66,0.20)" stroke-width="0.8"/>
+
+      <!-- Now marker 14:45 -->
+      <line x1="466" y1="64" x2="466" y2="520" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3"/>
+      <rect x="438" y="24" width="56" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="466" y="33" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">NOW 14:45</text>
+
+      <!-- DONE -->
+      <text x="20" y="112" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans KR', 'Malgun Gothic', sans-serif">설계 · 기준서 코퍼스</text>
+      <rect x="314" y="96" width="76" height="24" rx="4" fill="#f5f5f5"/>
+      <rect x="314" y="96" width="76" height="24" rx="4" fill="rgba(79,93,117,0.15)" stroke="#4f5d75" stroke-width="1"/>
+      <text x="20" y="152" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans KR', 'Malgun Gothic', sans-serif">코어 구현 · 테스트 18개</text>
+      <rect x="390" y="136" width="76" height="24" rx="4" fill="#f5f5f5"/>
+      <rect x="390" y="136" width="76" height="24" rx="4" fill="rgba(79,93,117,0.15)" stroke="#4f5d75" stroke-width="1"/>
+      <text x="20" y="192" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans KR', 'Malgun Gothic', sans-serif">1차 푸시 · 구조도</text>
+      <rect x="456" y="178" width="20" height="20" fill="#f5f5f5" transform="rotate(45 466 188)"/>
+      <rect x="459" y="181" width="14" height="14" fill="rgba(79,93,117,0.15)" stroke="#4f5d75" stroke-width="1" transform="rotate(45 466 188)"/>
+
+      <!-- IN PROGRESS -->
+      <text x="20" y="248" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans KR', 'Malgun Gothic', sans-serif">실데이터 검증</text>
+      <rect x="466" y="232" width="114" height="24" rx="4" fill="#f5f5f5"/>
+      <rect x="466" y="232" width="114" height="24" rx="4" fill="rgba(79,93,117,0.15)" stroke="#4f5d75" stroke-width="1"/>
+      <text x="20" y="288" fill="#bf4520" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans KR', 'Malgun Gothic', sans-serif">Qwen 연결 · 3개사 변환</text>
+      <rect x="504" y="272" width="152" height="24" rx="4" fill="#f5f5f5"/>
+      <rect x="504" y="272" width="152" height="24" rx="4" fill="rgba(191,69,32,0.12)" stroke="#bf4520" stroke-width="1"/>
+      <text x="580" y="289" fill="#bf4520" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">CRITICAL</text>
+      <text x="20" y="328" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans KR', 'Malgun Gothic', sans-serif">정답 세트 라벨링 (사람)</text>
+      <rect x="466" y="312" width="152" height="24" rx="4" fill="#f5f5f5"/>
+      <rect x="466" y="312" width="152" height="24" rx="4" fill="rgba(79,93,117,0.15)" stroke="#4f5d75" stroke-width="1"/>
+      <text x="20" y="368" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans KR', 'Malgun Gothic', sans-serif">A/B 채점 · 틀린 줄 수정</text>
+      <rect x="656" y="352" width="114" height="24" rx="4" fill="#f5f5f5"/>
+      <rect x="656" y="352" width="114" height="24" rx="4" fill="rgba(79,93,117,0.15)" stroke="#4f5d75" stroke-width="1"/>
+      <text x="20" y="408" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans KR', 'Malgun Gothic', sans-serif">화면 · 데모 시나리오</text>
+      <rect x="694" y="392" width="114" height="24" rx="4" fill="#f5f5f5"/>
+      <rect x="694" y="392" width="114" height="24" rx="4" fill="rgba(79,93,117,0.15)" stroke="#4f5d75" stroke-width="1"/>
+
+      <!-- SUBMIT -->
+      <text x="20" y="464" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans KR', 'Malgun Gothic', sans-serif">README 측정표 · 영상</text>
+      <rect x="808" y="448" width="76" height="24" rx="4" fill="#f5f5f5"/>
+      <rect x="808" y="448" width="76" height="24" rx="4" fill="rgba(79,93,117,0.15)" stroke="#4f5d75" stroke-width="1"/>
+      <text x="20" y="504" fill="#bf4520" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans KR', 'Malgun Gothic', sans-serif">제출 17:40</text>
+      <rect x="898" y="490" width="20" height="20" fill="#f5f5f5" transform="rotate(45 908 500)"/>
+      <rect x="901" y="493" width="14" height="14" fill="rgba(191,69,32,0.12)" stroke="#bf4520" stroke-width="1" transform="rotate(45 908 500)"/>
+
+      <!-- Legend -->
+      <line x1="20" y1="536" x2="960" y2="536" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+      <text x="20" y="552" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">LEGEND</text>
+      <rect x="20" y="564" width="20" height="12" rx="3" fill="rgba(191,69,32,0.12)" stroke="#bf4520" stroke-width="1"/>
+      <text x="48" y="575" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans KR', 'Malgun Gothic', sans-serif">핵심 경로</text>
+      <rect x="132" y="564" width="20" height="12" rx="3" fill="rgba(79,93,117,0.15)" stroke="#4f5d75" stroke-width="1"/>
+      <text x="160" y="575" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans KR', 'Malgun Gothic', sans-serif">작업</text>
+      <rect x="216" y="565" width="10" height="10" fill="rgba(79,93,117,0.15)" stroke="#4f5d75" stroke-width="1" transform="rotate(45 221 570)"/>
+      <text x="236" y="575" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans KR', 'Malgun Gothic', sans-serif">이정표</text>
+      <line x1="300" y1="570" x2="328" y2="570" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3"/>
+      <text x="336" y="575" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans KR', 'Malgun Gothic', sans-serif">지금</text>
+    </svg>
+    </div>
+    <p class="note">핵심 경로는 Qwen 키를 연결해 실제 회사 3곳(일반 제조, 증권, 지주 별도)을 변환하는 일이다. 정답 세트는 사람이 기준서를 보고 단다. 제출 시각 17:40은 같은 팀의 이전 설계 메모(jochana) 기준이며, 이번 대회 일정과 다르면 고친다.</p>
+  </div>
+</body>
+</html>
