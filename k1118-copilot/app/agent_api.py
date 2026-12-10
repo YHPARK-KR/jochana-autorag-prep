@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse, StreamingResponse
 
 from . import agent, qwen
 
-router = APIRouter()
+router = APIRouter(on_startup=[agent.ensure_qwen_embedder])   # 검색 임베딩도 Qwen API로
 WEB = Path(__file__).resolve().parent.parent / 'web'
 CACHE = Path(__file__).resolve().parent.parent / 'results' / 'agent'      # 한 번 찾은 답(시연에서 바로 보여 주기)
 

@@ -3,6 +3,7 @@
 
 판단 모델은 프로젝트 전용 AutoRAG 설정(autorag/config.json)의 model·jev 칸에 Qwen을 넣어 지정한다."""
 import json
+from pathlib import Path
 import os
 import subprocess
 
@@ -39,6 +40,32 @@ def ensure_qwen_config():
     c['jev'] = {'backend': 'sllm', 'sllm': {'model': m}}
     c['queryDecomposition'] = False          # 기본값(openrouter 모델)을 쓰지 않는다
     corpus.CONFIG.write_text(json.dumps(c, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+
+
+EMBED_MODEL = os.environ.get('K1118_EMBED_MODEL', 'text-embedding-v4')   # 운영진이 호출 한도를 늘려 둔 Qwen 임베딩
+
+
+def ensure_qwen_embedder():
+    """AutoRAG 검색 임베딩을 Qwen API(text-embedding-v4, OpenAI 호환 /v1/embeddings)로 맞춘다.
+    K1118_EMBEDDER=local 이면 로컬 Qwen3-Embedding-0.6B를 그대로 쓴다. 키 값은 파일에 쓰지 않는다."""
+    if os.environ.get('K1118_EMBEDDER', 'qwen-api') == 'local' or not corpus.CONFIG.exists() or not os.environ.get('QWEN_BASE_URL'):
+        return False
+    base = os.environ['QWEN_BASE_URL'].rstrip('/').removesuffix('/v1')      # minsync가 /v1/embeddings를 붙인다
+    want = {'id': f'openai:{EMBED_MODEL}', 'baseUrl': base, 'apiKeyEnv': 'QWEN_API_KEY', 'dimension': 1024,
+            'batchSize': 10, 'timeoutMs': 60000}                            # DashScope 임베딩은 한 번에 10개까지
+    c = json.loads(corpus.CONFIG.read_text(encoding='utf-8'))
+    if c.setdefault('minSync', {}).get('embedder') != want:
+        c['minSync']['embedder'] = want
+        corpus.CONFIG.write_text(json.dumps(c, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    # AutoRAG 2.17.2가 만드는 minsync config.toml에는 base_url이 빠지므로 직접 넣는다(없으면 api.openai.com으로 감)
+    ws = Path(os.environ.get('AUTORAG_WORKSPACE') or c.get('workspacePath') or corpus.AR / 'ws')
+    for t in ws.glob('**/.minsync/config.toml'):
+        s = t.read_text(encoding='utf-8')
+        if f'id = "openai:{EMBED_MODEL}"' in s and 'base_url' not in s.split('[embedder]', 1)[-1].split('\n[', 1)[0]:
+            s = s.replace(f'id = "openai:{EMBED_MODEL}"', f'id = "openai:{EMBED_MODEL}"\nbase_url = "{base}"\ndimension = 1024', 1)
+            s = s.replace('batch_size = 64\nmax_concurrent', 'batch_size = 10\nmax_concurrent', 1)
+            t.write_text(s, encoding='utf-8')
+    return True
 
 
 def _envelopes(buf):
