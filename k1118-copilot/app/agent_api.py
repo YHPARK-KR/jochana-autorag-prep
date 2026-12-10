@@ -1,5 +1,7 @@
 """/api/agent: 계정 하나를 AutoRAG Agent(판단 모델 Qwen)로 더 찾는다. SSE로 진행·첫 답·검증 답을 보낸다."""
+import hashlib
 import json
+import time
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
@@ -9,6 +11,11 @@ from . import agent
 
 router = APIRouter()
 WEB = Path(__file__).resolve().parent.parent / 'web'
+CACHE = Path(__file__).resolve().parent.parent / 'results' / 'agent'      # 한 번 찾은 답(시연에서 바로 보여 주기)
+
+
+def cache_file(text):
+    return CACHE / (hashlib.sha1(f'{agent.agent_model()}|{text}'.encode('utf-8')).hexdigest()[:16] + '.json')
 
 
 def question(account, now=''):
@@ -18,18 +25,37 @@ def question(account, now=''):
 
 
 @router.get('/api/agent')
-def ask(account: str = '', q: str = '', now: str = ''):
+def ask(account: str = '', q: str = '', now: str = '', fresh: bool = False):
     if not (q or account) or len(q or account) > 300:
         raise HTTPException(400, '계정명이나 질문을 넣어 주세요.')
     text = q or question(account, now)
+    f = cache_file(text)
+
+    def sse(e):
+        return f'data: {json.dumps(e, ensure_ascii=False)}\n\n'
 
     def gen():
-        yield f'data: {json.dumps({"type": "start", "query": text, "model": agent.agent_model()}, ensure_ascii=False)}\n\n'
+        if f.exists() and not fresh:              # 저장된 답: 다시 찾지 않고 그대로 보낸다
+            saved = json.loads(f.read_text(encoding='utf-8'))
+            yield sse({'type': 'start', 'query': text, 'model': saved['model'], 'cached': saved['saved_at']})
+            for e in saved['events']:
+                yield sse(e)
+            return
+        yield sse({'type': 'start', 'query': text, 'model': agent.agent_model()})
+        events, t0 = [], time.time()
         try:
             for e in agent.search(text):
-                yield f'data: {json.dumps(e, ensure_ascii=False)}\n\n'
+                if e['type'] != 'progress':
+                    e = dict(e, sec=round(time.time() - t0))     # 걸린 시간도 함께 저장한다
+                    events.append(e)
+                yield sse(e)
         except Exception as e:                    # 화면에 그대로 보여 준다
-            yield f'data: {json.dumps({"type": "done", "ok": False, "error": f"{type(e).__name__}: {e}"}, ensure_ascii=False)}\n\n'
+            yield sse({'type': 'done', 'ok': False, 'error': f'{type(e).__name__}: {e}'})
+            return
+        if events and events[-1].get('ok'):
+            CACHE.mkdir(parents=True, exist_ok=True)
+            f.write_text(json.dumps({'query': text, 'model': agent.agent_model(), 'saved_at': time.strftime('%Y-%m-%d %H:%M'),
+                                     'events': events}, ensure_ascii=False, indent=1), encoding='utf-8')
     return StreamingResponse(gen(), media_type='text/event-stream')
 
 

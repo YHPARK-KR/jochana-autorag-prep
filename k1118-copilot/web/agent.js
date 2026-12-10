@@ -14,33 +14,37 @@
     box.className = 'agent-box';
     box.innerHTML = `<h3>AutoRAG Agent로 더 찾기 <span class="mute">autorag search · 판단 모델 Qwen</span></h3>
       <p class="mute">${status.startsWith('확정') ? '확정된 계정도 다시 확인할 수 있습니다.' : '좌석 판정이 확정이 아니면 AutoRAG Agent가 검색어를 바꿔 가며 근거를 더 찾습니다.'} 1∼2분 걸립니다.</p>
-      <div class="row"><button class="agent-go">AutoRAG Agent로 더 찾기</button><span class="mute agent-meta"></span></div>
+      <div class="row"><button class="agent-go">AutoRAG Agent로 더 찾기</button><button class="sub agent-fresh hidden">다시 찾기</button><span class="mute agent-meta"></span></div>
       <pre class="agent-log" style="font:12px/1.6 ui-monospace,Consolas,monospace;color:var(--mute);max-height:120px;overflow:auto;white-space:pre-wrap;margin:6px 0"></pre>
       <div class="agent-out"></div>`;
     el.insertBefore(box, el.querySelector('details'));
-    box.querySelector('.agent-go').onclick = e => run(e.target, box, account, now);
+    box.querySelector('.agent-go').onclick = e => run(e.target, box, account, now, false);
+    box.querySelector('.agent-fresh').onclick = () => run(box.querySelector('.agent-go'), box, account, now, true);
   }
 
-  function run(btn, box, account, now) {
+  function run(btn, box, account, now, fresh) {
     btn.disabled = true;
     const log = box.querySelector('.agent-log'), out = box.querySelector('.agent-out'), meta = box.querySelector('.agent-meta');
     log.textContent = ''; out.innerHTML = '';
     const t0 = Date.now(); let last = '';
-    const es = new EventSource('/api/agent?' + new URLSearchParams({account, now}));
+    const es = new EventSource('/api/agent?' + new URLSearchParams({account, now, fresh}));
     es.onmessage = m => {
       const e = JSON.parse(m.data);
-      if (e.type === 'start') meta.textContent = `판단 모델 ${e.model}`;
+      if (e.type === 'start') {
+        meta.textContent = `판단 모델 ${e.model}` + (e.cached ? ` · 저장된 답 (${e.cached}에 찾음)` : '');
+        box.querySelector('.agent-fresh').classList.toggle('hidden', !e.cached);
+      }
       else if (e.type === 'progress') {
         // 진행 문구는 글자 단위로 늘어나며 온다: 마지막 줄을 갈아 끼운다
         if (last && e.text.startsWith(last)) log.textContent = log.textContent.slice(0, -last.length - 1);
         log.textContent += e.text + '\n'; last = e.text; log.scrollTop = 1e9;
       } else if (e.type === 'preliminary' || e.type === 'final') {
-        const sec = Math.round((Date.now() - t0) / 1000);
+        const sec = e.sec ?? Math.round((Date.now() - t0) / 1000);
         out.insertAdjacentHTML('beforeend', `<div class="ev"><b>${e.type === 'preliminary' ? '첫 답' : 'AutoRAG 원문 재검증'} · ${sec}초</b><br>${md(e.answer)}
           ${(e.results || []).length ? '<ul>' + e.results.map(r => `<li>[${r.n}] ${esc(r.section || r.title)} <span class="mute">${esc(r.source)}</span></li>`).join('') + '</ul>' : ''}</div>`);
       } else if (e.type === 'done') {
         es.close(); btn.disabled = false;
-        meta.textContent += ` · ${Math.round((Date.now() - t0) / 1000)}초 · ${e.ok ? '완료' : '실패 ' + (e.error || e.code || '')}`;
+        meta.textContent += ` · ${e.sec ?? Math.round((Date.now() - t0) / 1000)}초 · ${e.ok ? '완료' : '실패 ' + (e.error || e.code || '')}`;
       }
     };
     es.onerror = () => { es.close(); btn.disabled = false; meta.textContent += ' · 연결 끊김'; };
