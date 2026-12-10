@@ -115,6 +115,11 @@ def split_statement(rows):
         return [{'name': r['account_nm'].strip(), 'account_id': r.get('account_id', ''), 'part': part, 'order': i,
                  'amounts': [amount(r.get(k)) for k in ('thstrm_amount', 'frmtrm_amount', 'bfefrmtrm_amount')]}
                 for i, r in enumerate(rs)]
+    rows = sorted(rows, key=lambda r: int(r.get('ord') or 0))
+    ids = [r.get('account_id') for r in rows if r['sj_div'] in ('IS', 'CIS')]
+    if 'ifrs-full_ProfitLoss' in ids and 'ifrs-full_ProfitLossBeforeTax' in ids and \
+            ids.index('ifrs-full_ProfitLoss') < ids.index('ifrs-full_ProfitLossBeforeTax'):
+        raise DartError('OpenDART 표 순서가 뒤섞여 있습니다(예: 키움증권 2025).')   # fetch가 DART 홈페이지로 다시 받는다
     is_ = [r for r in rows if r['sj_div'] == 'IS']
     cis = [r for r in rows if r['sj_div'] == 'CIS']
     cut = next((i for i, r in enumerate(cis) if is_net_income(r['account_nm'], r.get('account_id', ''))), None)
@@ -243,7 +248,12 @@ def fetch(company, year, fs='CFS', refresh=False):
     p = snap_path(company, year, fs)
     if p.exists() and not refresh:
         return dict(json.loads(p.read_text(encoding='utf-8')), source_note='저장본')
-    f = from_opendart(company, year, fs) if key() else from_web(company, year, fs)
+    try:
+        f = from_opendart(company, year, fs) if key() else from_web(company, year, fs)
+    except DartError:
+        if not key():
+            raise
+        f = from_web(company, year, fs)
     if not any(l['part'] == 'PL' for l in f['lines']):
         raise DartError('손익계산서 줄을 읽지 못했습니다.')
     SNAP.mkdir(parents=True, exist_ok=True)

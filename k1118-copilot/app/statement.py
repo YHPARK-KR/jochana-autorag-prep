@@ -7,7 +7,7 @@ TOL = 2          # 공시 숫자는 단위 반올림으로 1~2 어긋난다
 
 
 def bare(name):
-    return re.sub(r'\s|\(주석[\d,\s]*\)', '', name)
+    return re.sub(r'\s|\(주석?[\d,\s]*\)', '', name)
 
 
 def is_subtotal(name, account_id=''):
@@ -35,6 +35,39 @@ def is_expense(name):
     return bool(re.search(r'원가|비용|손실|판매비|관리비|상각비|차손', n)) and '손익' not in n
 
 
+def near(parent, kids):
+    tol = TOL + len(kids)
+    return any(parent) and all(p is None or abs(sum(k or 0 for k in ks) - p) <= tol for p, ks in zip(parent, zip(*kids)))
+
+
+def rollups(rows):
+    """「영업수익 = 바로 아래 줄들의 합」 같은 부모 줄을 아래에서 위로 찾아 소계로 뺀다(안쪽 부모부터).
+    자식 합이 부호 포함으로 맞으면 그대로, 금액 합만 맞으면 자식을 부모와 같은 방향(수익/비용)으로 본다."""
+    notes = []
+    for i in range(len(rows) - 1, -1, -1):
+        p, kids = rows[i], []
+        if p['kind'] != 'item':
+            continue
+        for c in rows[i + 1:]:
+            if c.get('rolled'):
+                continue
+            if c['kind'] != 'item':
+                break
+            kids.append(c)
+            if len(kids) < 2:
+                continue
+            same = near(p['amounts'], [k['amounts'] for k in kids])
+            if near(p['value'], [k['value'] for k in kids]) or same:
+                if not near(p['value'], [k['value'] for k in kids]):
+                    sign = -1 if any((v or 0) < 0 for v in p['value']) and all((v or 0) <= 0 for v in p['value']) else 1
+                    for k in kids:
+                        k['value'] = [None if a is None else sign * a for a in k['amounts']]
+                p['kind'], p['rolled'] = 'subtotal', True
+                notes.append(f'「{p["name"]}」는 아래 {len(kids)}줄의 합계라 분류에서 뺐습니다.')
+                break
+    return notes
+
+
 def shape(lines):
     """PL 줄마다 kind를 붙인다: item(분류 대상) / subtotal / tax / disc / net / after(지배·비지배 귀속, 주당이익).
     item에는 value(손익에 더하는 방향의 부호, 3개년)를 붙이고 세전이익과 기간마다 검산한다. 맞지 않으면 줄 하나의 부호 뒤집기,
@@ -56,7 +89,7 @@ def shape(lines):
             l['kind'] = 'subtotal' if is_subtotal(l['name'], l['account_id']) else 'item'
         sign = -1 if is_expense(l['name']) else 1
         l['value'] = [None if a is None else sign * a for a in l['amounts']]
-    notes = []
+    notes = rollups(pl[:pre])
     target = pl[pre]['amounts']
     items = [l for l in pl if l['kind'] == 'item']
 
@@ -85,7 +118,12 @@ def shape(lines):
     op = next((l for l in pl if l['kind'] == 'subtotal' and is_op_profit(l['name'], l['account_id'])), None)
     for l in pl:
         l['above_op'] = op is not None and l['order'] < op['order']
-    oci = [dict(l, kind='oci') for l in lines if l['part'] == 'OCI']
+    # 단일 포괄손익계산서를 웹 표에서 읽으면 OCI가 PL 뒤에 붙어 온다: 순이익 뒤 「기타포괄」부터 주당이익 전까지를 OCI로 옮긴다
+    tail = pl[net + 1:]
+    start = next((i for i, l in enumerate(tail) if bare(l['name']).startswith('기타포괄')), None)
+    moved = [] if start is None else [l for l in tail[start:] if '주당' not in bare(l['name'])]
+    pl = [l for l in pl if l not in moved]
+    oci = [dict(l, kind='oci') for l in moved + [l for l in lines if l['part'] == 'OCI']]
     return {'pl': pl, 'oci': oci, 'pretax': pl[pre], 'net': pl[net], 'op': op, 'check': check,
             'ok': all(c['ok'] for c in check), 'notes': notes}
 

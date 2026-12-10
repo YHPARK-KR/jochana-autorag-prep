@@ -46,6 +46,17 @@ class Shape(unittest.TestCase):
         self.assertTrue(s['ok'], s['check'])
         self.assertTrue(any('기타비용' in n for n in s['notes']))
 
+    def test_parent_rows_rolled_up(self):
+        # LG 별도 2025 모양: 영업수익·영업비용·영업외손익이 아래 줄들의 합계, 「기타」는 부모(비용) 방향을 따른다
+        s = statement.shape(lines(
+            L('영업수익', 100, 90, 80), L('배당금수익', 60, 50, 40), L('임대수익', 40, 40, 40),
+            L('영업비용', 30, 30, 30), L('인건비', 20, 20, 20), L('기타', 10, 10, 10), L('영업이익', 70, 60, 50),
+            L('영업외손익', 5, -2, 3), L('금융수익', 8, 1, 4), L('금융비용', 3, 3, 1),
+            L('법인세비용차감전순이익(주36)', 75, 58, 53), L('법인세비용', 15, 10, 10), L('당기순이익 (주36)', 60, 48, 43)))
+        self.assertTrue(s['ok'], s['check'])
+        kinds = {l['name']: l['kind'] for l in s['pl']}
+        self.assertEqual([n for n, k in kinds.items() if k == 'item'], ['배당금수익', '임대수익', '인건비', '기타', '금융수익', '금융비용'])
+
     def test_check_fails_loudly(self):
         rows = [dict(r) for r in SAMPLE]
         rows[10] = dict(rows[10], amounts=[999, 205, 160])
