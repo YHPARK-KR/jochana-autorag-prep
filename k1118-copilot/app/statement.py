@@ -7,7 +7,8 @@ TOL = 2          # 공시 숫자는 단위 반올림으로 1~2 어긋난다
 
 
 def bare(name):
-    return re.sub(r'\s|\(주석?[\d,\s]*\)', '', name)
+    n = re.sub(r'\s|\(주석?[\d,\s]*\)', '', name)
+    return re.sub(r'^([ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]+|[IVX]+|\d+|[가-하])\.|^\(\d+\)', '', n)   # 「Ⅳ.」「(1)」「1.」 같은 번호 머리(신한지주 2025)
 
 
 def is_subtotal(name, account_id=''):
@@ -32,7 +33,8 @@ def is_net(name, account_id=''):
 
 def is_expense(name):
     n = bare(name)
-    return bool(re.search(r'원가|비용|손실|판매비|관리비|상각비|차손', n)) and '손익' not in n
+    # 「지분법이익(손실)」「기타이익(손실)」은 이익 쪽 이름이다(LG전자·한국전력공사 2025)
+    return bool(re.search(r'원가|비용|손실|판매비|관리비|상각비|차손', n)) and not re.search(r'손익|이익\(손실\)|수익\(비용\)', n)
 
 
 def near(parent, kids):
@@ -54,7 +56,7 @@ def rollups(rows):
             if c['kind'] != 'item':
                 break
             kids.append(c)
-            if len(kids) < 2:
+            if len(kids) < 2 and c['amounts'] != p['amounts']:       # 자식 하나면 금액이 똑같을 때만(SK텔레콤 2025 「영업수익」 = 「매출액」)
                 continue
             same = near(p['amounts'], [k['amounts'] for k in kids])
             if near(p['value'], [k['value'] for k in kids]) or same:
@@ -121,6 +123,22 @@ def shape(lines):
     op = next((l for l in pl if l['kind'] == 'subtotal' and is_op_profit(l['name'], l['account_id'])), None)
     for l in pl:
         l['above_op'] = op is not None and l['order'] < op['order']
+    if op is not None and not any(l['above_op'] for l in items):
+        # 금융지주처럼 영업이익이 맨 위에 합계로 오는 표: 그 아래에서 합이 영업이익과 맞는 줄들이 현행 영업이익 안이다
+        run = []
+        for l in items:
+            if l['order'] < op['order']:
+                continue
+            run.append(l)
+            if near(op['amounts'], [x['value'] for x in run]):
+                for x in run:
+                    x['above_op'] = True
+                break
+    for t in [l for l in pl if l['kind'] == 'tax'][:1]:       # 법인세만 양수로 적은 표(신한지주 2025): 당기순이익 검산으로 부호를 정한다
+        tv = [sum(l['value'][k] or 0 for l in pl if l['kind'] in ('tax', 'disc')) for k in range(len(target))]
+        if all(pl[pre]['amounts'][k] is None or pl[net]['amounts'][k] is None or
+               abs(pl[pre]['amounts'][k] - tv[k] - pl[net]['amounts'][k]) <= TOL for k in range(len(target))) and any(tv):
+            t['value'] = [None if v is None else -v for v in t['value']]
     # 단일 포괄손익계산서를 웹 표에서 읽으면 OCI가 PL 뒤에 붙어 온다: 순이익 뒤 「기타포괄」부터 주당이익 전까지를 OCI로 옮긴다
     tail = pl[net + 1:]
     start = next((i for i, l in enumerate(tail) if bare(l['name']).startswith('기타포괄')), None)
