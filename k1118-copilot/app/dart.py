@@ -153,7 +153,7 @@ def from_opendart(company, year, fs):
     z = zipfile.ZipFile(io.BytesIO(od('document.xml', rcept_no=rcept)))
     main = max(z.namelist(), key=lambda n: (n.startswith(rcept) and n.count('_') == 0, z.getinfo(n).file_size))
     doc = z.read(main).decode('utf-8', 'replace')
-    return {'corp_name': corp_name, 'year': year, 'fs': fs, 'source': 'opendart', 'rcept_no': rcept,
+    return {'corp_name': corp_name, 'year': year, 'fs': fs, 'source': 'opendart', 'rcept_no': rcept, 'unit': '원',
             'periods': [str(year), str(year - 1), str(year - 2)], 'lines': split_statement(rows),
             'sections': xml_sections(doc)}
 
@@ -220,7 +220,9 @@ def from_web(company, year, fs):
     cis_node = find(f'{pre}포괄손익계산서')
     if not (is_node or cis_node):
         raise DartError('목차에서 손익계산서를 찾지 못했습니다.')
-    pl = table_lines(web_section(is_node or cis_node))
+    page = web_section(is_node or cis_node)
+    pl = table_lines(page)
+    unit = re.search(r'단위\s*[:：]\s*([^)\s]+)', text_of(page))
     cut = next((i for i, l in enumerate(pl) if is_net_income(l['name'])), None)
     oci = []
     if is_node and cis_node:
@@ -233,7 +235,7 @@ def from_web(company, year, fs):
     notes_kw = '연결재무제표 주석' if fs == 'CFS' else '재무제표 주석'
     sections = [{'title': n['text'], 'text': text_of(web_section(n))} for n in nodes
                 if WANTED.search(n['text']) and ('주석' not in n['text'] or notes_kw in n['text'].replace(' ', '').replace('재무제표주석', '재무제표 주석'))]
-    return {'corp_name': corp_name, 'year': year, 'fs': fs, 'source': 'dart_web', 'rcept_no': rcp,
+    return {'corp_name': corp_name, 'year': year, 'fs': fs, 'source': 'dart_web', 'rcept_no': rcp, 'unit': unit.group(1) if unit else None,
             'periods': [str(year), str(year - 1), str(year - 2)], 'lines': lines, 'sections': sections}
 
 

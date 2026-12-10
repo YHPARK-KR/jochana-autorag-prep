@@ -59,6 +59,8 @@ class Demo(unittest.TestCase):
         kinds = {e['kind'] for l in r['lines'] for e in l['evidence']}
         self.assertEqual(kinds, {'기준서', '공시', '내부자료'})
         self.assertEqual(r['usage']['qwen']['fake-qwen']['calls'], 1 + 16 * 3)
+        self.assertEqual(r['original'][0]['name'], '매출액 (주석 24)')                # 화면 왼쪽: 공시 그대로의 손익계산서
+        self.assertEqual(r['unit'], '백만원')
 
 
 if __name__ == '__main__':

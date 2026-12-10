@@ -84,8 +84,9 @@ def convert(company, year, fs='CFS', mode=None, refresh=False, progress=lambda k
     cats = {r['order']: r['decision']['category'] for r in lines}
     st = statement.statement(shaped, cats)
     br = statement.bridge(shaped, cats, st['op'])
-    result = {'usage': usage(main, lines), 'company': f['corp_name'], 'year': year, 'fs': fs, 'periods': f['periods'], 'source': f.get('source_note') or f['source'],
-              'rcept_no': f.get('rcept_no'), 'mode': used, 'main': main, 'shape_ok': shaped['ok'], 'shape_check': shaped['check'],
+    original = [{'order': l['order'], 'name': l['name'], 'kind': l['kind'], 'amounts': l['amounts']} for l in shaped['pl'] + shaped['oci']]
+    result = {'usage': usage(main, lines), 'original': original, 'company': f['corp_name'], 'year': year, 'fs': fs, 'periods': f['periods'], 'source': f.get('source_note') or f['source'],
+              'rcept_no': f.get('rcept_no'), 'unit': f.get('unit'), 'mode': used, 'main': main, 'shape_ok': shaped['ok'], 'shape_check': shaped['check'],
               'shape_notes': shaped['notes'], 'statement': st, 'bridge': br, 'lines': lines,
               'seconds': round(time.time() - t0, 1), 'created': time.strftime('%Y-%m-%d %H:%M')}
     RESULTS.mkdir(exist_ok=True)
