@@ -17,9 +17,11 @@ def _ev_block(ev: list[dict]) -> str:
 
 
 ANSWER_SYS = """너는 사용자의 문서에서 약속(누가·무엇을·언제까지)을 찾아 답한다.
-근거 문단만 사용한다. JSON으로만 답한다:
-{"status": "확정|변경됨|취소됨|미확정|문서에 없음", "owner": "이름 또는 null", "action": "할 일 또는 null",
- "due": "YYYY-MM-DD HH:MM 또는 null", "cites": [근거 번호], "quote": "근거에서 그대로 옮긴 한 줄", "answer": "사용자에게 할 한두 문장"}"""
+근거 문단만 사용한다. 근거 번호 목록만 답하지 말고, 반드시 아래 키를 모두 가진 JSON 객체 하나로 답한다.
+status는 확정·변경됨·취소됨·미확정·문서에 없음 중 하나, due는 YYYY-MM-DD HH:MM 또는 null.
+형식 예시(값은 예시일 뿐):
+{"status": "확정", "owner": "가람", "action": "현수막 주문", "due": "2026-01-02 15:00", "cites": [2],
+ "quote": "가람 담당 · 현수막 주문 · 2026-01-02 15:00까지.", "answer": "가람이 1월 2일 15시까지 현수막을 주문하기로 했습니다."}"""
 
 AUDIT_SYS = """너는 인용 감사관이다. 다른 모델의 답이 인용한 근거 문단에 실제로 적혀 있는지만 검사한다.
 담당자 이름과 기한(날짜·시각)이 인용 문단에 글자 그대로 있는지 본다. 추측하지 않는다. JSON으로만 답한다:
@@ -32,18 +34,26 @@ REFUTE_SYS = """너는 반증 담당이다. 다른 모델의 답을 뒤집을 �
  "due": "YYYY-MM-DD HH:MM 또는 null", "quote": "뒤집는 근거 한 줄을 그대로", "found_in_docs": true|false, "reason": "한 문장"}"""
 
 
+ANSWER_FALLBACK = os.environ.get("JOCHANA_ANSWER_FALLBACK", "qwen3.8-max")
+
+
 def answer(q: str, ev: list[dict]) -> tuple[dict, dict]:
-    return chat_json(ANSWER_MODEL, ANSWER_SYS, f"질문: {q}\n\n근거:\n{_ev_block(ev)}")
+    u = f"질문: {q}\n\n근거:\n{_ev_block(ev)}"
+    a, m = chat_json(ANSWER_MODEL, ANSWER_SYS, u, need="status", tries=2)
+    if "status" not in a:  # qwen4-max가 가끔 근거 번호만 돌려준다 → 대체 모델
+        a, m2 = chat_json(ANSWER_FALLBACK, ANSWER_SYS, u, need="status")
+        m = dict(m2, ms=m["ms"] + m2["ms"], fallback_from=ANSWER_MODEL)
+    return a, m
 
 
 def audit(q: str, ev: list[dict], a: dict) -> tuple[dict, dict]:
     return chat_json(AUDIT_MODEL, AUDIT_SYS,
-                     f"질문: {q}\n\n검사할 답: {a}\n\n근거:\n{_ev_block(ev)}")
+                     f"질문: {q}\n\n검사할 답: {a}\n\n근거:\n{_ev_block(ev)}", need="supported")
 
 
 def refute(q: str, ev: list[dict], a: dict) -> tuple[dict, dict]:
     return chat_json(REFUTE_MODEL, REFUTE_SYS,
-                     f"질문: {q}\n\n뒤집어 볼 답: {a}\n\n근거(번호 클수록 최신):\n{_ev_block(ev)}")
+                     f"질문: {q}\n\n뒤집어 볼 답: {a}\n\n근거(번호 클수록 최신):\n{_ev_block(ev)}", need="overturn")
 
 
 def _norm(s) -> str:
@@ -81,7 +91,8 @@ def judge(ev: list[dict], a: dict, au: dict, rf: dict) -> dict:
         return {"status": "문서에 없음", "checks": checks, "by": "답변석"}
 
     # 2) 답변 값이 인용 문단에 글자 그대로 있는가
-    quote_ok = _in(a.get("quote"), all_text)
+    parts = [x for x in re.split(r"\s*(?:/|\n|\|)\s*", str(a.get("quote") or "")) if x.strip()]
+    quote_ok = bool(parts) and all(_in(x.lstrip("- "), all_text) for x in parts)
     owner_ok = (not a.get("owner")) or _in(a.get("owner"), cited)
     due_ok = (not a.get("due")) or _in(a.get("due"), cited)
     checks.append(f"인용 원문 일치 {'O' if quote_ok else 'X'} · 담당자 {'O' if owner_ok else 'X'} · 기한 {'O' if due_ok else 'X'}")
