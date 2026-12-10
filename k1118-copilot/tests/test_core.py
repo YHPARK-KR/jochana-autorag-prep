@@ -184,3 +184,13 @@ class Retrieval(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class Server(unittest.TestCase):
+    def test_old_result_gets_original_from_snapshot(self):
+        import tempfile
+        from app import convert, server
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(convert, 'RESULTS', Path(tmp)):
+            (Path(tmp) / 'old.json').write_text(json.dumps({'company': '누리온로보틱스', 'year': 2025, 'fs': 'CFS'}), encoding='utf-8')
+            r = server.result('old.json')
+        self.assertEqual((r['original'][0]['name'], r['unit']), ('매출액 (주석 24)', '백만원'))

@@ -7,7 +7,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, StreamingResponse
 
-from . import agent_api, convert as conv, dart, judge
+from . import agent_api, convert as conv, dart, judge, statement
 from .env import load
 
 load()
@@ -41,7 +41,13 @@ def result(name: str):
     p = conv.RESULTS / name
     if p.parent != conv.RESULTS or p.suffix != '.json' or not p.exists():     # 경로 밖 파일을 열지 않는다
         raise HTTPException(404)
-    return json.loads(p.read_text(encoding='utf-8'))
+    r = json.loads(p.read_text(encoding='utf-8'))
+    snap = dart.snap_path(r['company'], r['year'], r['fs'])
+    if 'original' not in r and snap.exists():                   # 「전환 전」 표가 생기기 전에 만든 결과: 저장된 공시에서 채운다
+        f = json.loads(snap.read_text(encoding='utf-8'))
+        r['original'] = conv.original_of(statement.shape(f['lines']))
+        r.setdefault('unit', f.get('unit'))
+    return r
 
 
 @app.get('/api/convert')

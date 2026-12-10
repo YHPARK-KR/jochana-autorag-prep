@@ -47,6 +47,11 @@ def usage(main, lines):
     return {'retrieval': retr, 'qwen': calls}
 
 
+def original_of(shaped):
+    """화면 왼쪽 「전환 전」 표: 공시된 손익계산서 줄 그대로."""
+    return [{'order': l['order'], 'name': l['name'], 'kind': l['kind'], 'amounts': l['amounts']} for l in shaped['pl'] + shaped['oci']]
+
+
 def convert(company, year, fs='CFS', mode=None, refresh=False, progress=lambda kind, data: None):
     if not qwen.ready():
         raise RuntimeError('QWEN_API_KEY가 없습니다. .env를 확인하세요.')
@@ -84,7 +89,7 @@ def convert(company, year, fs='CFS', mode=None, refresh=False, progress=lambda k
     cats = {r['order']: r['decision']['category'] for r in lines}
     st = statement.statement(shaped, cats)
     br = statement.bridge(shaped, cats, st['op'])
-    original = [{'order': l['order'], 'name': l['name'], 'kind': l['kind'], 'amounts': l['amounts']} for l in shaped['pl'] + shaped['oci']]
+    original = original_of(shaped)
     result = {'usage': usage(main, lines), 'original': original, 'company': f['corp_name'], 'year': year, 'fs': fs, 'periods': f['periods'], 'source': f.get('source_note') or f['source'],
               'rcept_no': f.get('rcept_no'), 'unit': f.get('unit'), 'mode': used, 'main': main, 'shape_ok': shaped['ok'], 'shape_check': shaped['check'],
               'shape_notes': shaped['notes'], 'statement': st, 'bridge': br, 'lines': lines,
