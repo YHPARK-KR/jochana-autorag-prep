@@ -29,6 +29,19 @@ tr.item td:first-child{padding-left:22px}tr.oci td{color:var(--mute)}
 .ev{border-left:3px solid var(--line);padding:4px 10px;margin:6px 0;font-size:13px;white-space:pre-wrap}.ev b{color:var(--mute);font-weight:600}
 mark{background:var(--hl);color:inherit}.mute{color:var(--mute)}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 ul{margin:4px 0;padding-left:18px}.hidden{display:none}
+/* 범주 색: 영업·투자·재무·보류·법인세·중단영업 */
+.c-영업{--c:#2f5aa8}.c-투자{--c:#1f7a4d}.c-재무{--c:#8a3fa8}.c-보류{--c:#b3261e}.c-법인세{--c:#a5650a}.c-중단영업{--c:#596273}.c-oci{--c:#8a93a3}
+@media (prefers-color-scheme:dark){.c-영업{--c:#7aa2f7}.c-투자{--c:#5ec48f}.c-재무{--c:#c89af2}.c-보류{--c:#f2796f}.c-법인세{--c:#e0a54a}}
+.chip{display:inline-block;padding:0 8px;border-radius:4px;font-size:12px;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 13%,transparent);white-space:nowrap}
+tr[class*="c-"] td:first-child{border-left:4px solid var(--c)}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px 14px;margin:6px 0 2px;font-size:13px}.legend span.mute{display:block;font-size:12px}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media (max-width:900px){.vs{grid-template-columns:1fr}}
+.vs h3{margin:0 0 6px;font-size:14px}.vs table td{padding:4px 8px}.vs .lead td{font-weight:700}.vs tr.child td:first-child{padding-left:22px}
+.vs tr.hot td{background:var(--hl)}.years button{margin-right:4px}.years button.on{background:var(--acc);color:#fff}
+.move{font-size:11px;color:var(--warn);margin-left:6px;white-space:nowrap}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:10px}.kpi div{border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+.kpi b{display:block;font-size:18px;font-variant-numeric:tabular-nums}.kpi small{color:var(--mute)}
+.todo li{margin:6px 0}.todo li.click{cursor:pointer}.todo li.click:hover{color:var(--acc)}
 </style>
 </head>
 <body>
@@ -83,46 +96,114 @@ $('#f').onsubmit = e => {
   es.onerror = () => { es.close(); $('#go').disabled = false; };
 };
 
+const CAT_HELP = {
+  '영업': '회사 본업에서 생긴 수익·비용. 다른 범주에 들지 않는 것은 모두 여기.',
+  '투자': '본업과 별개로 가진 자산(관계기업 지분, 투자부동산, 예금·펀드)에서 생긴 수익·비용.',
+  '재무': '돈을 빌려서 생긴 비용(차입금·사채·리스 이자 등).',
+  '법인세': '법인세비용. 따로 한 칸.',
+  '보류': '한 줄에 성격이 다른 금액이 섞여 있어 회계사가 나눠야 하는 줄.'};
+const TODO = {'보류': '원천별 금액(감사조서)으로 나눠 각 범주에 배분', '검토 필요': '반대 근거를 확인하고 범주를 확정',
+  '근거 없음': '근거 자료를 보완하거나 직접 분류'};
+const chip = c => c ? `<span class="chip c-${esc(c)}">${esc(c)}</span>` : '';
+const headCat = n => n.startsWith('기타포괄') ? 'oci' : n.split(/[ (]/)[0];
+let YEAR = 0;
+
 function show(r){
-  R = r; const P = r.periods, st = r.statement, byOrder = Object.fromEntries(r.lines.map(l => [l.order, l]));
-  const fails = st.checks.filter(c => !c.ok);
+  R = r; YEAR = 0;
+  const P = r.periods, st = r.statement, byOrder = Object.fromEntries(r.lines.map(l => [l.order, l]));
+  const fails = st.checks.filter(c => !c.ok), unit = r.unit || '공시 표 단위';
+  const cnt = s => r.lines.filter(l => l.decision.status === s).length;
+  const b = r.bridge, opStart = b ? b.start : null, opEnd = b ? b.end : st.op;
   let h = `<section class="card"><div class="banner ${st.ok && r.shape_ok ? 'ok' : 'bad'}">${st.ok && r.shape_ok
       ? '검산 통과: 3개년 모두 재분류 후 세전이익·당기순이익이 보고 금액과 같습니다.'
       : '검산 실패: 이 결과는 쓰지 마세요. ' + fails.map(c => `${P[c.period]} ${c.what} 계산 ${won(c.computed)} ≠ 보고 ${won(c.reported)}`).join(', ')}</div>
-    <div class="row mute">${esc(r.company)} · ${r.year} ${r.fs === 'CFS' ? '연결' : '별도'} · 출처 ${esc(r.source)} ${r.rcept_no ? '(접수번호 ' + esc(r.rcept_no) + ')' : ''} · ${r.seconds}초 · ${esc(r.created)}</div>
+    <div class="row mute">${esc(r.company)} · ${r.year} ${r.fs === 'CFS' ? '연결' : '별도'} · 단위 ${esc(unit)} · 출처 ${esc(r.source)} ${r.rcept_no ? '(접수번호 ' + esc(r.rcept_no) + ')' : ''} · ${r.seconds}초 · ${esc(r.created)}</div>
     ${r.usage ? `<div class="row" style="margin-top:6px"><b>AutoRAG</b> ${Object.entries(r.usage.retrieval).map(([k, v]) => `${k === 'autorag' ? 'lite retrieve' : k + '(대체)'} ${v}회`).join(' · ')}
       <b style="margin-left:12px">Qwen</b> ${Object.entries(r.usage.qwen).map(([k, v]) => `${esc(k)} ${v.ok}/${v.calls}회 ${v.tokens.toLocaleString()}토큰`).join(' · ')}</div>` : ''}
-    ${r.shape_notes.length ? '<ul>' + r.shape_notes.map(n => `<li class="mute">${esc(n)}</li>`).join('') + '</ul>' : ''}</section>`;
-  const m = r.main;
-  h += `<section class="card"><h2>주요 영업활동 (49문단, B30~B41) ${badge(m.status)}</h2>
-    <p>AI 제안: <b>${MODE[m.mode]}</b> · 이번 변환에 쓴 전제: <b>${MODE[r.mode]}</b> <span class="mute">(전제는 사람이 정합니다. 다르면 위에서 골라 다시 변환)</span></p>
+    <div class="kpi">${P.map((p, k) => `<div><small>${p} 영업이익 → 1118호 영업손익</small><b>${opStart ? won(opStart[k]) + ' → ' : ''}${won(opEnd[k])}</b>
+      ${opStart ? `<small>차이 ${won(opEnd[k] - opStart[k])}</small>` : ''}</div>`).join('')}
+      <div><small>계정 ${r.lines.length}줄 판정</small><b>확정 ${cnt('확정')}</b><small>검토 필요 ${cnt('검토 필요')} · 보류 ${cnt('보류')} · 근거 없음 ${cnt('근거 없음')}</small></div></div>
+    ${r.shape_notes.length ? `<details style="margin-top:8px"><summary class="mute">원자료 정리 메모 ${r.shape_notes.length}건</summary><ul>${r.shape_notes.map(n => `<li class="mute">${esc(n)}</li>`).join('')}</ul></details>` : ''}</section>`;
+
+  h += `<section class="card" id="vs"></section>`;
+
+  const todo = r.lines.filter(l => l.decision.status !== '확정'), m = r.main;
+  h += `<section class="card"><h2>회계사 판단 필요 <span class="mute">AI가 정하지 않고 사람이 정할 것</span></h2><ol class="todo">
+    <li><b>주요 영업활동 전제</b> ${badge(m.status)} — AI 제안 <b>${MODE[m.mode]}</b>, 이번 변환에 쓴 전제 <b>${MODE[r.mode]}</b>.
+      <span class="mute">회사가 본업으로 자산에 투자하거나 고객에게 돈을 빌려주는지(49문단)에 따라 이자·투자 손익의 범주가 바뀝니다. 다르면 위에서 골라 다시 변환하세요.</span></li>
+    ${['finance', 'both'].includes(r.mode) ? `<li><b>회계정책 선택 (65·56문단)</b> — 고객 금융과 관련 없는 차입 이자를 영업과 재무 중 어디에 둘지, 관련 없는 예금 이자를 영업과 투자 중 어디에 둘지 회사가 정해 일관되게 적용합니다.
+      <span class="mute">이번 결과: ${r.lines.filter(l => /이자/.test(l.name) && l.decision.status === '확정').map(l => `${esc(l.name)} ${chip(l.decision.category)}`).join(' ') || '해당 줄 없음'}</span></li>` : ''}
+    ${todo.map(l => `<li class="click" data-o="${l.order}"><b>${esc(l.name)}</b> ${badge(l.decision.status)} ${l.decision.proposed ? `<span class="mute">AI 제안 ${chip(l.decision.proposed)}</span>` : ''}
+      → ${esc(TODO[l.decision.status] || '')}<br><span class="mute">${esc((l.decision.reasons || [])[0] || '')}</span></li>`).join('')}
+    ${todo.length ? '' : '<li class="mute">모든 계정이 확정되었습니다. 그래도 최종 책임은 회계사에게 있습니다.</li>'}</ol></section>`;
+
+  h += `<section class="card"><h2>주요 영업활동 판단 근거 (49문단, B30~B41) ${badge(m.status)}</h2>
     <ul>${m.reasons.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${quotesHtml(m.answer.quotes, m.evidence)}</section>`;
-  h += `<section class="card"><h2>K-IFRS 1118호 손익계산서 (3개년 비교, 단위: 원)</h2>
+
+  h += `<section class="card"><h2>K-IFRS 1118호 손익계산서 (3개년 비교, 단위: ${esc(unit)})</h2>
     <div class="row" style="margin-bottom:8px"><button class="sub" onclick="csv()">CSV로 받기</button><span class="mute">줄을 누르면 근거가 열립니다.</span></div>
     <div class="tw"><table><thead><tr><th>항목</th><th>상태</th>${P.map(p => `<th class="n">${p}</th>`).join('')}</tr></thead><tbody>`;
+  let cur = '';
   for (const row of st.rows){
     const l = byOrder[row.order];
-    h += `<tr class="${row.type}" ${l ? `data-o="${row.order}"` : ''}><td>${esc(row.name)}${row.note ? ` <span class="mute">(${esc(row.note)})</span>` : ''}</td>
-      <td>${l ? badge(l.decision.status) : ''}</td>${(row.value || P.map(() => null)).map(v => `<td class="n">${won(v)}</td>`).join('')}</tr>`;
+    if (row.type === 'head') cur = headCat(row.name);
+    const cls = row.type === 'sub' ? 'sub' : `${row.type} c-${cur}`;
+    h += `<tr class="${cls}" ${l ? `data-o="${row.order}"` : ''}><td>${row.type === 'head' ? chip(cur === 'oci' ? '' : cur) + ' ' : ''}${esc(row.type === 'head' ? row.name.replace(/^\S+ 범주$/, '') : row.name)}${row.note ? ` <span class="mute">(${esc(row.note)})</span>` : ''}</td>
+      <td>${l ? badge(l.decision.status) : ''}</td>${row.type === 'head' ? P.map(() => '<td></td>').join('') : (row.value || []).map(v => `<td class="n">${won(v)}</td>`).join('')}</tr>`;
   }
   h += '</tbody></table></div></section>';
-  if (r.bridge){
-    const b = r.bridge;
+  if (b){
     h += `<section class="card"><h2>현행 영업이익 → 1118호 영업손익 ${b.ok ? '' : badge('근거 없음 · 차이표 불일치')}</h2><div class="tw"><table>
       <thead><tr><th>항목</th><th>이동</th>${P.map(p => `<th class="n">${p}</th>`).join('')}</tr></thead><tbody>
       <tr class="sub"><td>현행 ${esc(b.start_name)}</td><td></td>${b.start.map(v => `<td class="n">${won(v)}</td>`).join('')}</tr>
-      ${b.moves.map(x => `<tr><td>${esc(x.name)}</td><td>${esc(x.dir)}</td>${x.value.map(v => `<td class="n">${won(v)}</td>`).join('')}</tr>`).join('')}
+      ${b.moves.map(x => `<tr class="c-${esc(x.cat)}"><td>${esc(x.name)}</td><td>${esc(x.dir)}</td>${x.value.map(v => `<td class="n">${won(v)}</td>`).join('')}</tr>`).join('')}
       <tr class="sub"><td>1118호 영업손익</td><td></td>${b.end.map(v => `<td class="n">${won(v)}</td>`).join('')}</tr></tbody></table></div></section>`;
   }
-  const cnt = s => r.lines.filter(l => l.decision.status === s).length;
-  h += `<section class="card"><h2>계정별 판정 <span class="mute">확정 ${cnt('확정')} · 검토 필요 ${cnt('검토 필요')} · 보류 ${cnt('보류')} · 근거 없음 ${cnt('근거 없음')}</span></h2>
-    <div class="tw"><table><thead><tr><th>계정</th><th>현행 위치</th><th>범주</th><th>상태</th><th>문단</th><th>근거 검색</th></tr></thead><tbody>
-    ${r.lines.map(l => `<tr class="item" data-o="${l.order}"><td>${esc(l.name)}</td><td>${l.above_op ? '영업이익 위' : '영업이익 아래'}</td>
-      <td>${esc(l.decision.category)}${l.decision.alt ? ` <span class="mute">(대안 ${esc(l.decision.alt)})</span>` : ''}${l.decision.proposed ? ` <span class="mute">(분류석 ${esc(l.decision.proposed)})</span>` : ''}</td>
+  h += `<section class="card"><h2>계정별 판정</h2>
+    <div class="tw"><table><thead><tr><th>계정</th><th>현행 위치</th><th>1118호 범주</th><th>상태</th><th>문단</th><th>근거 검색</th></tr></thead><tbody>
+    ${r.lines.map(l => `<tr class="item c-${esc(l.decision.category)}" data-o="${l.order}"><td>${esc(l.name)}</td><td>${l.above_op ? '영업이익 위' : '영업이익 아래'}</td>
+      <td>${chip(l.decision.category)}${l.decision.alt ? ` <span class="mute">(대안 ${esc(l.decision.alt)})</span>` : ''}${l.decision.proposed ? ` <span class="mute">(AI 제안 ${esc(l.decision.proposed)})</span>` : ''}</td>
       <td>${badge(l.decision.status)}</td><td>${esc((l.classify.paragraphs || []).join(', '))}</td><td class="mute">${esc(String(l.retrieval).split(' ')[0])}</td></tr>`).join('')}
     </tbody></table></div></section><section class="card hidden" id="detail"></section>`;
   $('#out').innerHTML = h;
-  document.querySelectorAll('tr[data-o]').forEach(tr => tr.onclick = () => detail(+tr.dataset.o));
+  renderVs();
+  document.querySelectorAll('#out tr[data-o], #out li[data-o]').forEach(x => x.onclick = () => detail(+x.dataset.o));
+}
+
+function renderVs(){
+  const r = R, k = YEAR, P = r.periods, unit = r.unit || '공시 표 단위';
+  const byOrder = Object.fromEntries(r.lines.map(l => [l.order, l]));
+  const moved = l => l.above_op && l.decision.category !== '영업' ? '영업이익 밖으로' : !l.above_op && l.decision.category === '영업' ? '영업손익 안으로' : '';
+  let left = '<p class="mute">이 결과 파일에는 원래 손익계산서가 없습니다. 다시 변환하면 나옵니다.</p>';
+  if (r.original){
+    left = '<table><tbody>' + r.original.map(o => {
+      const l = o.kind === 'item' ? byOrder[o.order] : null;
+      const cat = l ? l.decision.category : o.kind === 'tax' ? '법인세' : o.kind === 'disc' ? '중단영업' : '';
+      const cls = o.kind === 'oci' ? 'oci' : o.kind === 'item' || o.kind === 'tax' || o.kind === 'disc' ? `child c-${cat}` : o.kind === 'after' ? 'oci' : 'lead';
+      return `<tr class="${cls}" ${l ? `data-o="${o.order}"` : ''}><td>${esc(o.name)}${l && moved(l) ? `<span class="move">${moved(l)}</span>` : ''}</td>
+        <td>${chip(cat)}</td><td class="n">${won((o.amounts || [])[k])}</td></tr>`; }).join('') + '</tbody></table>';
+  }
+  let cur = '', right = '<table><tbody>';
+  for (const row of r.statement.rows){
+    if (row.type === 'head'){ cur = headCat(row.name); right += `<tr class="head c-${cur}"><td colspan="2">${cur === 'oci' ? esc(row.name) : chip(cur) + ' <span class="mute">' + esc(CAT_HELP[cur] || '') + '</span>'}</td></tr>`; continue; }
+    const l = byOrder[row.order];
+    right += `<tr class="${row.type === 'sub' ? 'lead' : (row.type === 'oci' ? 'oci' : 'child c-' + cur)}" ${l ? `data-o="${row.order}"` : ''}><td>${esc(row.name)}${l && l.decision.status !== '확정' ? ' ' + badge(l.decision.status) : ''}${row.note ? ` <span class="mute">(${esc(row.note)})</span>` : ''}</td>
+      <td class="n">${won((row.value || [])[k])}</td></tr>`;
+  }
+  right += '</tbody></table>';
+  $('#vs').innerHTML = `<h2>기존 손익계산서 ↔ K-IFRS 1118호(IFRS 18) 손익계산서 <span class="mute">단위: ${esc(unit)}</span></h2>
+    <div class="row years" style="margin-bottom:6px">${P.map((p, i) => `<button class="sub ${i === k ? 'on' : ''}" onclick="YEAR=${i};renderVs()">${p}</button>`).join('')}
+      <span class="mute">줄을 가리키면 양쪽의 같은 계정이 함께 표시되고, 누르면 근거가 열립니다.</span></div>
+    <div class="legend">${Object.entries(CAT_HELP).map(([c, t]) => `<div>${chip(c)}<span class="mute">${esc(t)}</span></div>`).join('')}</div>
+    <div class="vs"><div><h3>기존 K-IFRS 손익계산서 <span class="mute">(공시 그대로, 색은 옮겨 갈 범주)</span></h3><div class="tw">${left}</div></div>
+      <div><h3>K-IFRS 1118호 손익계산서 <span class="mute">(범주별로 다시 묶음)</span></h3><div class="tw">${right}</div></div></div>`;
+  $('#vs').querySelectorAll('tr[data-o]').forEach(tr => {
+    const same = () => $('#vs').querySelectorAll(`tr[data-o="${tr.dataset.o}"]`);
+    tr.onmouseenter = () => same().forEach(x => x.classList.add('hot'));
+    tr.onmouseleave = () => same().forEach(x => x.classList.remove('hot'));
+    tr.onclick = () => detail(+tr.dataset.o);
+    tr.style.cursor = 'pointer';
+  });
 }
 
 function quotesHtml(quotes, ev){
