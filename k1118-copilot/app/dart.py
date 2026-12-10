@@ -165,11 +165,14 @@ def web_report(company, year):
                data={'currentPage': 1, 'maxResults': 50, 'maxLinks': 10, 'sort': 'date', 'series': 'desc', 'option': 'corp',
                      'textCrpNm': company.strip(), 'startDate': f'{year + 1}0101', 'endDate': f'{year + 1}1231', 'publicType': 'A001'})
     r.encoding = 'utf-8'
+    found = []                                       # 최신순. 맨 위가 첨부만 고친 정정신고일 수 있다(삼성화재해상보험 2025)
     for row in re.findall(r'<tr>(.*?)</tr>', r.text, re.S):
         who = re.search(r'title="(.*?) 기업개황', row)
         link = re.search(r'rcpNo=(\d{14})"[^>]*>(.*?)</a>', row, re.S)
         if who and link and who.group(1) == company.strip() and f'({year}.12)' in text_of(link.group(2)):
-            return link.group(1), who.group(1)
+            found.append((link.group(1), who.group(1)))
+    if found:
+        return found
     raise DartError(f'DART에서 「{company}」의 {year} 회계연도 사업보고서를 찾지 못했습니다(공시 표기 그대로, 예: 현대자동차).')
 
 
@@ -208,17 +211,19 @@ def table_lines(page):
 
 
 def from_web(company, year, fs):
-    rcp, corp_name = web_report(company, year)
-    nodes = web_toc(rcp)
     pre = '연결 ' if fs == 'CFS' else ''
     def find(*titles):
         for t in titles:
             for n in nodes:
                 if re.sub(r'^[\dIVX]+[-.)\s]*\d*[.)]?\s*', '', n['text']).replace(' ', '') == t.replace(' ', ''):
                     return n
-    is_node = find(f'{pre}손익계산서')
-    cis_node = find(f'{pre}포괄손익계산서')
-    if not (is_node or cis_node):
+    for rcp, corp_name in web_report(company, year):
+        nodes = web_toc(rcp)
+        is_node = find(f'{pre}손익계산서')
+        cis_node = find(f'{pre}포괄손익계산서')
+        if is_node or cis_node:
+            break
+    else:
         raise DartError('목차에서 손익계산서를 찾지 못했습니다.')
     page = web_section(is_node or cis_node)
     pl = table_lines(page)
