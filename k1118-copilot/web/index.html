@@ -103,7 +103,7 @@ function show(r){
   for (const row of st.rows){
     const l = byOrder[row.order];
     h += `<tr class="${row.type}" ${l ? `data-o="${row.order}"` : ''}><td>${esc(row.name)}${row.note ? ` <span class="mute">(${esc(row.note)})</span>` : ''}</td>
-      <td>${l ? badge(l.decision.status) : ''}</td>${row.value.map(v => `<td class="n">${won(v)}</td>`).join('')}</tr>`;
+      <td>${l ? badge(l.decision.status) : ''}</td>${(row.value || P.map(() => null)).map(v => `<td class="n">${won(v)}</td>`).join('')}</tr>`;
   }
   h += '</tbody></table></div></section>';
   if (r.bridge){
