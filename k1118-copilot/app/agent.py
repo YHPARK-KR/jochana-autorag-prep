@@ -39,3 +39,56 @@ def ensure_qwen_config():
     c['jev'] = {'backend': 'sllm', 'sllm': {'model': m}}
     c['queryDecomposition'] = False          # 기본값(openrouter 모델)을 쓰지 않는다
     corpus.CONFIG.write_text(json.dumps(c, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+
+
+def _envelopes(buf):
+    """버퍼에서 완성된 JSON 객체를 꺼낸다. 진행 줄은 한 줄, 답 봉투는 여러 줄로 온다."""
+    dec = json.JSONDecoder()
+    out = []
+    while True:
+        s = buf.lstrip()
+        if not s.startswith('{'):
+            i = s.find('{')
+            if i < 0:
+                return out, ''
+            s = s[i:]
+        try:
+            obj, end = dec.raw_decode(s)
+        except json.JSONDecodeError:
+            return out, s
+        out.append(obj)
+        buf = s[end:]
+
+
+def _results(resp):
+    return [{'n': r.get('number'), 'title': r.get('title'), 'summary': r.get('summary'),
+             'source': os.path.basename(r.get('source', '')),
+             'section': ((r.get('locations') or [{}])[0]).get('section')} for r in resp.get('results', [])]
+
+
+def search(query, top_k=4, final_thinking='low'):
+    """`autorag search --json`을 돌리며 사건을 차례로 내보낸다.
+    {'type':'progress','text'} → {'type':'preliminary','answer','results'} → {'type':'final',...} → {'type':'done','ok'}"""
+    ensure_qwen_config()
+    exe = corpus.autorag_bin()
+    if not exe:
+        yield {'type': 'done', 'ok': False, 'error': 'autorag CLI가 없습니다.'}
+        return
+    cmd = [exe, 'search', query, '--top-k', str(top_k), '--json', '--fast-thinking', 'off', '--final-thinking', final_thinking]
+    p = subprocess.Popen(cmd, cwd=corpus.ROOT, env=corpus.env(), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                         text=True, encoding='utf-8', bufsize=1)
+    buf, seen = '', 0
+    for line in p.stdout:
+        buf += line
+        objs, buf = _envelopes(buf)
+        for o in objs:
+            if o.get('type') == 'progress':
+                yield {'type': 'progress', 'text': o.get('text', '')}
+            else:
+                resp = o.get('response', o)
+                seen += 1
+                yield {'type': 'preliminary' if seen == 1 else 'final', 'answer': resp.get('answer', ''),
+                       'results': _results(resp)}
+    p.wait()
+    yield {'type': 'done', 'ok': p.returncode == 0, 'code': p.returncode, 'model': agent_model(),
+           'error': buf.strip()[-300:] if p.returncode else None}
