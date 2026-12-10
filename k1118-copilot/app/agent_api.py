@@ -7,7 +7,7 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse, StreamingResponse
 
-from . import agent
+from . import agent, qwen
 
 router = APIRouter()
 WEB = Path(__file__).resolve().parent.parent / 'web'
@@ -43,6 +43,7 @@ def ask(account: str = '', q: str = '', now: str = '', fresh: bool = False):
             return
         yield sse({'type': 'start', 'query': text, 'model': agent.agent_model()})
         events, t0 = [], time.time()
+        qwen.record('AutoRAG Agent 시작', agent.agent_model(), 0, None)
         try:
             for e in agent.search(text):
                 if e['type'] != 'progress':
@@ -52,6 +53,7 @@ def ask(account: str = '', q: str = '', now: str = '', fresh: bool = False):
         except Exception as e:                    # 화면에 그대로 보여 준다
             yield sse({'type': 'done', 'ok': False, 'error': f'{type(e).__name__}: {e}'})
             return
+        qwen.record('AutoRAG Agent', agent.agent_model(), int((time.time() - t0) * 1000), bool(events and events[-1].get('ok')))
         if events and events[-1].get('ok'):
             CACHE.mkdir(parents=True, exist_ok=True)
             f.write_text(json.dumps({'query': text, 'model': agent.agent_model(), 'saved_at': time.strftime('%Y-%m-%d %H:%M'),

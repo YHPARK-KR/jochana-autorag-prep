@@ -7,12 +7,13 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, StreamingResponse
 
-from . import agent_api, convert as conv, dart, judge, statement
+from . import agent_api, qwen_api, convert as conv, dart, judge, statement
 from .env import load
 
 load()
 app = FastAPI(title='k1118-copilot')
 app.include_router(agent_api.router)          # /api/agent: AutoRAG Agent(판단 모델 Qwen)로 더 찾기
+app.include_router(qwen_api.router)           # /api/qwen: Qwen API 연결 상태·키 입력·연결 시험·호출 기록
 WEB = Path(__file__).resolve().parent.parent / 'web'
 
 
