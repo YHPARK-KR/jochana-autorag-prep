@@ -7,7 +7,9 @@
 
 Build with Qwen: AutoRAG Hackathon 2026 자유 아이디어 트랙, 팀 jochana(박윤환, 이경민)
 
-**시연 영상(2분 40초): https://youtu.be/64NKJWd93fw**
+[![시연 영상 2분 40초: 누르면 유튜브에서 재생됩니다](k1118-copilot/docs/img/00-시연영상.png)](https://youtu.be/64NKJWd93fw)
+
+**▶ 시연 영상(2분 40초, 위 그림을 누르면 재생): https://youtu.be/64NKJWd93fw**
 
 ## 1. 해결할 문제: 시행까지 3주
 
