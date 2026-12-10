@@ -118,9 +118,20 @@ class Judge(unittest.TestCase):
         self.assertEqual(d['status'], '근거 없음')
 
     def test_mixed_source_goes_to_hold(self):
-        ref = {'objection': 'mixed_source', 'quotes': [{'n': 2, 'text': '예금이자수익 1,200백만원'}], 'reason': '원천이 섞임'}
+        ref = {'objection': 'mixed_source', 'alt_category': '재무', 'quotes': [{'n': 2, 'text': '예금이자수익 1,200백만원'}], 'reason': '원천이 섞임'}
         d = judge.decide(self.cls(), {'ok': True}, ref, EV, KNOWN)
         self.assertEqual((d['status'], d['category'], d['proposed']), ('보류', '보류', '투자'))
+
+    def test_mixed_source_without_other_category_is_review(self):
+        ref = {'objection': 'mixed_source', 'alt_category': '투자', 'quotes': [{'n': 2, 'text': '예금이자수익 1,200백만원'}], 'reason': '원천이 섞임'}
+        d = judge.decide(self.cls(), {'ok': True}, ref, EV, KNOWN)
+        self.assertEqual((d['status'], d['category']), ('검토 필요', '투자'))
+
+    def test_other_client_firm_doc(self):
+        from app import retrieve
+        self.assertTrue(retrieve.other_client('# 계정 매핑표 — 누리온로보틱스(가상) 2025', '현대자동차'))
+        self.assertFalse(retrieve.other_client('# 계정 매핑표 — 누리온로보틱스(가상) 2025', '누리온로보틱스'))
+        self.assertFalse(retrieve.other_client('# 기술검토 메모 — 외환차이의 범주', '현대자동차'))
 
     def test_objection_without_real_quote_is_ignored(self):
         ref = {'objection': 'other_category', 'alt_category': '영업', 'quotes': [{'n': 1, 'text': '영업 범주에 분류한다'}]}

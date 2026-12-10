@@ -4,7 +4,7 @@ import json
 import re
 from pathlib import Path
 
-from . import corpus
+from . import corpus, dart
 
 KINDS = {'standard': '기준서', 'company': '공시', 'firm': '내부자료'}
 
@@ -59,18 +59,28 @@ def keyword(query, k, scope=None):
     return [{'source': s, 'text': t.strip(), 'method': 'keyword'} for _, s, t in hits[:k]]
 
 
+def other_client(text, me):
+    """내부자료 제목(첫 줄, 자료표준상 회사명을 쓴다)에 이 회사가 아닌 다른 고객사 이름이 있으면 True."""
+    title = text.splitlines()[0] if text else ''
+    names = {p.name.split('_')[0] for p in (corpus.CORPUS / 'company').glob('*_*')} | {p.stem.split('_')[0] for p in dart.SNAP.glob('*.json')}
+    return me not in title and any(n in title for n in names - {me})
+
+
 def bundle(query, company_dir=None, k_std=5, k_doc=5, k_firm=3, must=()):
     """기준서·이 회사 공시·내부자료를 따로 정해진 수만큼 모아 번호를 매긴다. must: 꼭 넣을 기준서 문단 번호."""
     try:
         raw, method = autorag(query, 30), 'autorag'
     except Exception as e:                                       # AutoRAG가 없거나 색인 전: 대체 경로
-        raw, method = keyword(query, 30), f'keyword ({str(e)[:80]})'
+        # 종류별로 따로 찾는다: 한꺼번에 찾으면 회사 공시가 쌓일수록 기준서 문단이 밀려난다(공시 20여 곳을 받은 뒤 실제로 생김)
+        raw, method = [r for kd in ('standard', 'firm') for r in keyword(query, 30, scope={kd})], f'keyword ({str(e)[:80]})'
     want = {'standard': k_std, 'company': k_doc, 'firm': k_firm}
     got = {k: [] for k in want}
     for r in raw:
         kd = kind_of(r['source'])
         if kd == 'company' and company_dir and Path(company_dir).name not in r['source'].replace('\\', '/'):
             continue                                             # 다른 회사 공시는 뺀다
+        if kd == 'firm' and company_dir and other_client(r['text'], Path(company_dir).name.split('_')[0]):
+            continue                                             # 다른 고객사의 조서·메모는 뺀다(실제 Qwen: 현대자동차에 누리온 매핑표가 근거로 옴)
         if kd in got and len(got[kd]) < want[kd]:
             got[kd].append(r)
     if company_dir and len(got['company']) < k_doc:              # 이 회사 공시가 모자라면 그 폴더만 다시 찾는다

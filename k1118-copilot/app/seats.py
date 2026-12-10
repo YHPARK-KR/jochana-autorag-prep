@@ -49,7 +49,8 @@ def audit(line, answer, ev):
 
 def refute(line, periods, mode, ev):
     system = ('너는 반증 담당 감사인이다. 이 계정을 하나의 범주로 단정하면 틀릴 수 있는 이유를 근거에서 찾는다. '
-              '(1) 원천(영업 채권·차입금·투자 자산 등)에 따라 금액이 여러 범주로 갈리면 mixed_source, '
+              '(1) 원천(영업 채권·차입금·투자 자산 등)에 따라 금액이 서로 다른 범주로 갈리면 mixed_source이고 alt_category에 갈라지는 다른 범주를 적는다. '
+              '원천이 여럿이어도 모두 같은 범주로 가면 mixed_source가 아니다, '
               '(2) 다른 범주가 더 맞다는 근거가 있으면 other_category, (3) 반대 근거가 없으면 none.\n' + RULES +
               '\n형식: {"objection": "none|other_category|mixed_source", "alt_category": "영업|투자|재무|", '
               '"quotes": [{"n": 번호, "text": "원문 그대로"}], "reason": "두세 문장"}')

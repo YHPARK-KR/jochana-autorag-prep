@@ -58,8 +58,11 @@ def decide(cls, audit, refute, evidence, known):
     refute_ok = not quote_problems((refute or {}).get('quotes'), evidence)
     if cat == '보류':
         return dict(out, category='보류', status='보류', reasons=[cls.get('reason', '')])
-    if obj == 'mixed_source' and refute_ok:
-        return dict(out, category='보류', status='보류', reasons=['반증석: 원천에 따라 범주가 갈림 — ' + refute.get('reason', '')], proposed=cat)
+    alt = (refute or {}).get('alt_category')
+    if obj == 'mixed_source' and refute_ok and alt in ('영업', '투자', '재무') and alt != cat:
+        return dict(out, category='보류', status='보류', reasons=['반증석: 원천에 따라 범주가 갈림 — ' + refute.get('reason', '')], proposed=cat, alt=alt)
+    if obj == 'mixed_source' and refute_ok:     # 원천은 여럿이어도 다른 범주를 대지 못함(실제 Qwen: 매출액·수수료수익): 보류가 아니라 검토
+        return dict(out, category=cat, status='검토 필요', reasons=['반증석: 원천이 여럿이나 갈라질 다른 범주는 제시 못 함 — ' + refute.get('reason', '')])
     if obj == 'other_category' and refute_ok and refute.get('alt_category') in CATEGORIES and refute.get('alt_category') != cat:
         return dict(out, category=cat, status='검토 필요', alt=refute['alt_category'], reasons=['반증석: ' + refute.get('reason', '')])
     if audit and audit.get('ok') is False and audit.get('problems'):
