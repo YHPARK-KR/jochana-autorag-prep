@@ -39,7 +39,7 @@ def fake_chat(seat, system, user, need):
     if seat == 'AUDIT':
         return {'ok': True, 'problems': []}, META
     if name.startswith('외환'):
-        return {'objection': 'mixed_source', 'alt_category': '재무', 'quotes': [quote(ev, '섞여')], 'reason': '사채 환산분'}, META
+        return {'objection': 'mixed_source', 'alt_category': '재무', 'quotes': [quote(ev, '외환차익 | 기타수익')], 'reason': '사채 환산분'}, META
     return {'objection': 'none', 'alt_category': '', 'quotes': [], 'reason': ''}, META
 
 

@@ -132,6 +132,14 @@ class Judge(unittest.TestCase):
         d = judge.decide(self.cls(), {'ok': True}, ref, EV, KNOWN)
         self.assertEqual(d['status'], '검토 필요')
 
+    def test_mixed_source_quoting_only_generic_firm_rule_is_review(self):
+        ev = EV + [{'n': 3, 'kind': '내부자료', 'ref': '방법론', 'client': False, 'text': '한 줄에 원천이 섞여 있으면 보류로 둔다'}]
+        ref = {'objection': 'mixed_source', 'alt_category': '재무', 'quotes': [{'n': 3, 'text': '원천이 섞여 있으면 보류로 둔다'}], 'reason': ''}
+        self.assertEqual(judge.decide(self.cls(), {'ok': True}, ref, ev, KNOWN)['status'], '검토 필요')
+        ev[2]['client'] = True                                   # 이 회사 조서면 사실로 본다
+        self.assertEqual(judge.decide(self.cls(), {'ok': True}, ref, ev, KNOWN)['status'], '보류')
+        self.assertEqual(judge.decide(self.cls(), {'ok': True}, ref, ev, KNOWN, '외환차익')['status'], '검토 필요')   # 이 계정 이름이 없는 회사 사실
+
     def test_audit_problem_as_string(self):
         d = judge.decide(self.cls(), {'ok': False, 'problems': '인용이 잘림'}, {'objection': 'none'}, EV, KNOWN)
         self.assertEqual(d['reasons'], ['감사석: 인용이 잘림'])

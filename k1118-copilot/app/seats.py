@@ -51,7 +51,8 @@ def refute(line, periods, mode, ev):
     system = ('너는 반증 담당 감사인이다. 이 계정을 하나의 범주로 단정하면 틀릴 수 있는 이유를 근거에서 찾는다. '
               '(1) 원천(영업 채권·차입금·투자 자산 등)에 따라 금액이 서로 다른 범주로 갈리면 mixed_source이고 alt_category에 갈라지는 다른 범주를 적는다. '
               '원천이 여럿이어도 모두 같은 범주로 가면 mixed_source가 아니다. 공시·내부자료에 이 계정 금액이 실제로 나뉜다는 문장이 있을 때만 mixed_source이고, '
-              '「~일 수 있다」는 추측뿐이면 none이다, '
+              '「~일 수 있다」는 추측뿐이면 none이다. mixed_source면 quotes에 이 회사 공시(또는 이 회사 조서)에서 alt_category로 갈 원천이 이 계정 안에 실제로 들어 있음을 보여 주는 문장을 꼭 넣는다. '
+              '법인 공통 방법론·메모의 일반 원칙만 있고 이 회사 사실이 없으면 none이다. 매출원가·판매비와관리비 안의 감가상각비·인건비 같은 영업 원가는 갈림이 아니다, '
               '(2) 다른 범주가 더 맞다는 근거가 있으면 other_category, (3) 반대 근거가 없으면 none.\n' + RULES +
               '\n형식: {"objection": "none|other_category|mixed_source", "alt_category": "영업|투자|재무|", '
               '"quotes": [{"n": 번호, "text": "원문 그대로"}], "reason": "두세 문장"}')

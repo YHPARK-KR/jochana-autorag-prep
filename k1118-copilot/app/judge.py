@@ -45,7 +45,7 @@ def para_problems(paras, known):
     return [f'기준서 코퍼스에 없는 문단: {p}' for p, k in zip(paras or [], keys) if k not in known]
 
 
-def decide(cls, audit, refute, evidence, known):
+def decide(cls, audit, refute, evidence, known, name=''):
     """cls: 분류석 {category, paragraphs, quotes, reason}, audit: 감사석 {ok, problems}, refute: 반증석 {objection, alt_category, quotes, reason}"""
     cat = cls.get('category')
     grounding = quote_problems(cls.get('quotes'), evidence) + para_problems(cls.get('paragraphs'), known)
@@ -59,8 +59,13 @@ def decide(cls, audit, refute, evidence, known):
     if cat == '보류':
         return dict(out, category='보류', status='보류', reasons=[cls.get('reason', '')])
     alt = (refute or {}).get('alt_category')
-    facts = any(evidence[int(q['n']) - 1]['kind'] != '기준서' for q in (refute or {}).get('quotes') or [] if str(q.get('n')).isdigit() and 0 < int(q['n']) <= len(evidence))
-    if obj == 'mixed_source' and refute_ok and facts and alt in ('영업', '투자', '재무') and alt != cat:   # 갈림을 보여 주는 회사 사실(공시·내부자료) 인용이 있어야 보류
+    def fact(q):          # 이 회사 공시·조서에서 바로 이 계정 이름을 든 문장이어야 사실로 본다(실제 Qwen: 「금융업도 한다」만으로 매출액을 보류)
+        if not str(q.get('n')).isdigit() or not 0 < int(q['n']) <= len(evidence):
+            return False
+        e = evidence[int(q['n']) - 1]
+        return (e['kind'] == '공시' or bool(e.get('client'))) and squash(name) in squash(q.get('text'))
+    facts = any(fact(q) for q in (refute or {}).get('quotes') or [])
+    if obj == 'mixed_source' and refute_ok and facts and alt in ('영업', '투자', '재무') and alt != cat:   # 이 계정이 갈린다는 이 회사 사실이 있어야 보류
         return dict(out, category='보류', status='보류', reasons=['반증석: 원천에 따라 범주가 갈림 — ' + refute.get('reason', '')], proposed=cat, alt=alt)
     if obj == 'mixed_source' and refute_ok:     # 원천은 여럿이어도 다른 범주를 대지 못함(실제 Qwen: 매출액·수수료수익): 보류가 아니라 검토
         return dict(out, category=cat, status='검토 필요', reasons=['반증석: 원천이 여럿이나 갈라질 다른 범주는 제시 못 함 — ' + refute.get('reason', '')])

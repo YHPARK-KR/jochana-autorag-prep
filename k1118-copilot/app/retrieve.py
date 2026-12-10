@@ -102,4 +102,6 @@ def bundle(query, company_dir=None, k_std=5, k_doc=5, k_firm=3, must=()):
         for r in got[kd]:
             out.append({'n': len(out) + 1, 'kind': KINDS[kd], 'ref': ref_of(kd, r['text'], r['source']),
                         'text': r['text'][:1500], 'source': Path(r['source']).name, 'method': r['method']})
+            if kd == 'firm' and company_dir:                     # 이 회사 조서인가(아니면 법인 공통 원칙)
+                out[-1]['client'] = Path(company_dir).name.split('_')[0] in r['text'].splitlines()[0]
     return out, method

@@ -26,7 +26,7 @@ def run_line(line, periods, mode, cdir, known):
         fa = ex.submit(seats.audit, line, cls, ev)
         fr = ex.submit(seats.refute, line, periods, mode, ev)
         (aud, m2), (ref, m3) = fa.result(), fr.result()
-    dec = judge.decide(cls, aud, ref, ev, known)
+    dec = judge.decide(cls, aud, ref, ev, known, statement.bare(line['name']))
     return {'order': line['order'], 'name': line['name'], 'account_id': line.get('account_id'), 'value': line['value'],
             'above_op': line['above_op'], 'evidence': ev, 'retrieval': method, 'classify': cls, 'audit': aud, 'refute': ref,
             'decision': dec, 'models': {'분류석': m1, '감사석': m2, '반증석': m3}}
