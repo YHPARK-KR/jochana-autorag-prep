@@ -55,7 +55,10 @@ sp.run(['ffmpeg','-v','error','-y','-i',f'{V}/vo/s6.mp3','-i',f'{V}/vo/s4.mp3','
 A=dur(aud); src=f'{V}/live_cur.webm'; L=dur(src); ls,le=marks(f'{V}/rc_live.log')
 inter=ls+1.0-1.0; tail=(L-0.3)-le
 sp_live=max(2,int((le-ls-1.0)/(A-inter-tail)))
-vclip(src,[(1.0,ls+1.0,1),(ls+1.0,le,sp_live),(le,L-0.3,1)],f'{V}/v_s6.mp4'); mux(f'{V}/v_s6.mp4',aud,f'{V}/c_s6.mp4'); clips.append(f'{V}/c_s6.mp4')
+vclip(src,[(1.0,ls+1.0,1),(ls+1.0,le,sp_live),(le,L-0.3,1)],f'{V}/v_s6r.mp4')
+gap=A+0.4-dur(f'{V}/v_s6r.mp4')
+sp.run(['ffmpeg','-v','error','-y','-i',f'{V}/v_s6r.mp4','-vf',f'tpad=stop_mode=clone:stop_duration={max(gap,0.05):.2f}','-c:v','libx264','-preset','fast','-crf','18','-an',f'{V}/v_s6.mp4'],check=True)
+mux(f'{V}/v_s6.mp4',aud,f'{V}/c_s6.mp4'); clips.append(f'{V}/c_s6.mp4')
 # s7 stills
 a=f'{V}/vo/s7.mp3'; d=dur(a)+GAP; still(f'{V}/shots/s7a.png',d/2,f'{V}/v7a.mp4'); still(f'{V}/shots/s7b.png',d/2,f'{V}/v7b.mp4'); concat([f'{V}/v7a.mp4',f'{V}/v7b.mp4'],f'{V}/v_s7.mp4'); mux(f'{V}/v_s7.mp4',a,f'{V}/c_s7.mp4'); clips.append(f'{V}/c_s7.mp4')
 # s8: 보류 still + agent live + 회계사 확정 still
