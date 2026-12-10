@@ -92,7 +92,9 @@ def shape(lines):
             l['kind'] = 'disc' if '중단영업' in n else 'tax' if '법인세' in n else 'subtotal'
         else:
             l['kind'] = 'subtotal' if is_subtotal(l['name'], l['account_id']) else 'item'
-        sign = -1 if is_expense(l['name']) and not signed else 1
+        # 「중단영업당기순손실」을 이미 음수로 적은 표(현대자동차 2025)는 그대로 둔다
+        already = l['kind'] == 'disc' and all((a or 0) <= 0 for a in l['amounts'])
+        sign = -1 if is_expense(l['name']) and not signed and not already else 1
         l['value'] = [None if a is None else sign * a for a in l['amounts']]
     notes = rollups(pl[:pre])
     target = pl[pre]['amounts']

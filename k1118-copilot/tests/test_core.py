@@ -205,3 +205,13 @@ class Server(unittest.TestCase):
             (Path(tmp) / 'old.json').write_text(json.dumps({'company': '누리온로보틱스', 'year': 2025, 'fs': 'CFS'}), encoding='utf-8')
             r = server.result('old.json')
         self.assertEqual((r['original'][0]['name'], r['unit']), ('매출액 (주석 24)', '백만원'))
+
+
+class Hyundai(unittest.TestCase):
+    def test_disc_loss_already_negative(self):
+        p = Path(__file__).resolve().parent.parent / 'data' / 'snapshots' / '현대자동차_2025_CFS.json'
+        if not p.exists():
+            self.skipTest('저장본 없음')
+        s = statement.shape(json.loads(p.read_text(encoding='utf-8'))['lines'])
+        st = statement.statement(s, {l['order']: '영업' for l in s['pl'] if l['kind'] == 'item'})
+        self.assertTrue(st['ok'], [c for c in st['checks'] if not c['ok']])
