@@ -68,27 +68,35 @@ def _results(resp):
 
 def search(query, top_k=4, final_thinking='low'):
     """`autorag search --json`을 돌리며 사건을 차례로 내보낸다.
-    {'type':'progress','text'} → {'type':'preliminary','answer','results'} → {'type':'final',...} → {'type':'done','ok'}"""
+    {'type':'progress','text'} → {'type':'preliminary','answer','results'} → {'type':'final',...} → {'type':'done','ok'}
+    판단 모델 점검이 순간적으로 실패하면(종료 코드 3) 한 번 더 시도한다."""
     ensure_qwen_config()
     exe = corpus.autorag_bin()
     if not exe:
         yield {'type': 'done', 'ok': False, 'error': 'autorag CLI가 없습니다.'}
         return
     cmd = [exe, 'search', query, '--top-k', str(top_k), '--json', '--fast-thinking', 'off', '--final-thinking', final_thinking]
-    p = subprocess.Popen(cmd, cwd=corpus.ROOT, env=corpus.env(), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                         text=True, encoding='utf-8', bufsize=1)
-    buf, seen = '', 0
-    for line in p.stdout:
-        buf += line
-        objs, buf = _envelopes(buf)
-        for o in objs:
-            if o.get('type') == 'progress':
-                yield {'type': 'progress', 'text': o.get('text', '')}
-            else:
+    for attempt in (1, 2):
+        p = subprocess.Popen(cmd, cwd=corpus.ROOT, env=corpus.env(), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                             text=True, encoding='utf-8', bufsize=1)
+        buf, seen = '', 0
+        for line in p.stdout:
+            buf += line
+            objs, buf = _envelopes(buf)
+            for o in objs:
+                if o.get('type') == 'progress':
+                    yield {'type': 'progress', 'text': o.get('text', '')}
+                    continue
                 resp = o.get('response', o)
+                if not resp.get('answer') and not resp.get('results'):
+                    continue                       # 실패 봉투(빈 답)는 화면에 내보내지 않는다
                 seen += 1
                 yield {'type': 'preliminary' if seen == 1 else 'final', 'answer': resp.get('answer', ''),
                        'results': _results(resp)}
-    p.wait()
+        p.wait()
+        if p.returncode == 3 and seen == 0 and attempt == 1:
+            yield {'type': 'progress', 'text': '판단 모델(Qwen) 점검 실패, 다시 시도합니다.'}
+            continue
+        break
     yield {'type': 'done', 'ok': p.returncode == 0, 'code': p.returncode, 'model': agent_model(),
            'error': buf.strip()[-300:] if p.returncode else None}
