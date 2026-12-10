@@ -66,6 +66,7 @@ details summary{cursor:pointer}
 .c-영업{--c:var(--acc)}.c-투자{--c:var(--ok)}.c-재무{--c:var(--water-deep)}.c-보류{--c:var(--bad)}.c-법인세{--c:var(--contour)}.c-중단영업{--c:var(--mute)}.c-oci{--c:var(--line)}
 .chip{display:inline-block;padding:1px 8px;border-radius:var(--r-sheet);font-size:12px;font-weight:700;color:var(--ink);background:color-mix(in srgb,var(--c) 22%,var(--card));white-space:nowrap}
 .chip::before,tr:not(.head)[class*="c-"] td:first-child::before{content:"";display:inline-block;width:8px;height:8px;background:var(--c);margin-right:8px;vertical-align:1px}
+tr:not(.head)[class*="c-"] .chip::before{display:none}
 .legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px 16px;margin:8px 0 4px;font-size:13px}.legend span.mute{display:block;font-size:12px}
 .vs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;min-width:980px}
 .vs>div{background:var(--card);border:1px solid var(--line);border-radius:var(--r-sheet);padding:12px 16px}
