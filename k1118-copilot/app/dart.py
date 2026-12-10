@@ -116,12 +116,12 @@ def split_statement(rows):
                  'amounts': [amount(r.get(k)) for k in ('thstrm_amount', 'frmtrm_amount', 'bfefrmtrm_amount')]}
                 for i, r in enumerate(rs)]
     rows = sorted(rows, key=lambda r: int(r.get('ord') or 0))
-    ids = [r.get('account_id') for r in rows if r['sj_div'] in ('IS', 'CIS')]
+    is_ = [r for r in rows if r['sj_div'] == 'IS']
+    cis = [r for r in rows if r['sj_div'] == 'CIS']
+    ids = [r.get('account_id') for r in (is_ or cis)]          # 손익이 실린 표 하나 안에서만 순서를 본다
     if 'ifrs-full_ProfitLoss' in ids and 'ifrs-full_ProfitLossBeforeTax' in ids and \
             ids.index('ifrs-full_ProfitLoss') < ids.index('ifrs-full_ProfitLossBeforeTax'):
         raise DartError('OpenDART 표 순서가 뒤섞여 있습니다(예: 키움증권 2025).')   # fetch가 DART 홈페이지로 다시 받는다
-    is_ = [r for r in rows if r['sj_div'] == 'IS']
-    cis = [r for r in rows if r['sj_div'] == 'CIS']
     cut = next((i for i, r in enumerate(cis) if is_net_income(r['account_nm'], r.get('account_id', ''))), None)
     if is_:
         return lines(is_, 'PL') + (lines(cis[cut + 1:], 'OCI') if cut is not None else [])
@@ -246,16 +246,17 @@ def snap_path(company, year, fs):
 
 
 def fetch(company, year, fs='CFS', refresh=False):
-    """저장본이 있으면 그것(네트워크 없음), 없으면 키 유무에 따라 OpenDART 또는 DART 홈페이지."""
+    """저장본이 있으면 그것(네트워크 없음), 없으면 DART 홈페이지, 실패하면(키가 있을 때) OpenDART."""
     p = snap_path(company, year, fs)
     if p.exists() and not refresh:
         return dict(json.loads(p.read_text(encoding='utf-8')), source_note='저장본')
+    # DART 홈페이지 표가 먼저다: 2025 사업보고서부터 OpenDART fnlttSinglAcntAll의 ord가 표 순서가 아니라(계정 ID 순) 대부분 다시 받게 된다
     try:
-        f = from_opendart(company, year, fs) if key() else from_web(company, year, fs)
-    except DartError:
+        f = from_web(company, year, fs)
+    except (DartError, requests.RequestException):
         if not key():
             raise
-        f = from_web(company, year, fs)
+        f = from_opendart(company, year, fs)
     if not any(l['part'] == 'PL' for l in f['lines']):
         raise DartError('손익계산서 줄을 읽지 못했습니다.')
     SNAP.mkdir(parents=True, exist_ok=True)

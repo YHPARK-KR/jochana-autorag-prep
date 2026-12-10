@@ -57,6 +57,14 @@ class Shape(unittest.TestCase):
         kinds = {l['name']: l['kind'] for l in s['pl']}
         self.assertEqual([n for n, k in kinds.items() if k == 'item'], ['배당금수익', '임대수익', '인건비', '기타', '금융수익', '금융비용'])
 
+    def test_signed_table(self):
+        # NAVER 2025 모양: 비용이 이미 음수로 적힌 표
+        s = statement.shape(lines(
+            L('영업수익', 100, 90, 80), L('영업비용', -70, -60, -50), L('영업이익', 30, 30, 30), L('금융비용', -5, -4, -3),
+            L('법인세비용차감전순이익', 25, 26, 27), L('법인세비용', -5, -6, -7), L('당기순이익', 20, 20, 20)))
+        self.assertTrue(s['ok'], s['check'])
+        self.assertEqual(next(l for l in s['pl'] if l['kind'] == 'tax')['value'], [-5, -6, -7])
+
     def test_check_fails_loudly(self):
         rows = [dict(r) for r in SAMPLE]
         rows[10] = dict(rows[10], amounts=[999, 205, 160])

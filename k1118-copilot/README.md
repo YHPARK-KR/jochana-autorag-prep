@@ -10,7 +10,7 @@ K-IFRS 1118호(IFRS 18) 전환 때 회계사가 만들어야 하는 **3개년 �
 - 회계법인은 이미 재무제표·감사조서·회계정책 문서를 갖고 있다. 이것을 근거로 함께 검색하면 공시만으로는 「보류」인 계정(외환차이·파생상품 등)도 근거 있는 제안이 된다.
 
 ## 흐름
-1. **수집**: OpenDART 인증키가 있으면 OpenDART(`fnlttSinglAcntAll` 3개년 금액·XBRL 계정 ID, `document.xml` 본문), 없으면 DART 홈페이지 공시 화면. 받은 공시는 `data/snapshots/`에 저장해 다음부터 네트워크 없이 쓴다.
+1. **수집**: DART 홈페이지 공시 화면(키 불필요)에서 손익계산서 표와 사업의 내용·주석을 받고, 실패하면 OpenDART 인증키가 있을 때 OpenDART(`fnlttSinglAcntAll`, `document.xml`)로 받는다. 2025 사업보고서부터 OpenDART 응답의 줄 순서가 표 순서와 달라 홈페이지를 먼저 쓴다. 받은 공시는 `data/snapshots/`에 저장해 다음부터 네트워크 없이 바로 쓴다(주요 회사는 미리 받아 둠).
 2. **AutoRAG 색인**: `corpus/standard`(기준서 문단 하나 = 파일 하나), `corpus/company`(이 회사 공시 칸), `corpus/firm`(내부자료)을 프로젝트 전용 설정(`autorag/config.json`, `AUTORAG_CONFIG`)으로 `autorag lite refresh`. 이 PC의 다른 AutoRAG 색인은 건드리지 않는다.
 3. **주요 영업활동(49문단, B30~B41)**: 판단석이 none/invest/finance/both를 공시 인용과 함께 제안한다. 전제는 사람이 정한다(화면에서 골라 다시 변환).
 4. **계정마다**: `autorag lite retrieve`로 근거 묶음 → 분류석 → 감사석·반증석(동시, 서로 모름) → `judge.py`가 원문 대조로 확정 / 검토 필요 / 보류 / 근거 없음.

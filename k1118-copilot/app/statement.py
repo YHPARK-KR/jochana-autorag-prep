@@ -77,6 +77,9 @@ def shape(lines):
     net = next((i for i, l in enumerate(pl) if is_net(l['name'], l['account_id'])), None)
     if pre is None or net is None:
         raise ValueError('손익계산서에서 법인세비용차감전순이익 또는 당기순이익 줄을 찾지 못했습니다.')
+    # 표에 따라 비용을 음수로 적어 둔다(NAVER·POSCO홀딩스 2025): 비용 이름 줄 대부분이 음수면 금액 부호를 그대로 쓴다
+    exp = [l for l in pl[:pre] if is_expense(l['name']) and any(l['amounts'])]
+    signed = bool(exp) and sum(all((a or 0) <= 0 for a in l['amounts']) for l in exp) * 2 > len(exp)
     for i, l in enumerate(pl):
         n = bare(l['name'])
         if i == pre or i == net:
@@ -87,7 +90,7 @@ def shape(lines):
             l['kind'] = 'disc' if '중단영업' in n else 'tax' if '법인세' in n else 'subtotal'
         else:
             l['kind'] = 'subtotal' if is_subtotal(l['name'], l['account_id']) else 'item'
-        sign = -1 if is_expense(l['name']) else 1
+        sign = -1 if is_expense(l['name']) and not signed else 1
         l['value'] = [None if a is None else sign * a for a in l['amounts']]
     notes = rollups(pl[:pre])
     target = pl[pre]['amounts']
