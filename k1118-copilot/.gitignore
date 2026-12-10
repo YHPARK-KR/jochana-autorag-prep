@@ -8,3 +8,4 @@ corpus/firm/*
 !corpus/firm/README.md
 !corpus/firm/가상_*.md
 results/
+node_modules/

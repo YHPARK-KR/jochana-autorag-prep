@@ -1,0 +1,6 @@
+{
+ "private": true,
+ "dependencies": {
+  "@autorag/librarian": "^2.17.2"
+ }
+}

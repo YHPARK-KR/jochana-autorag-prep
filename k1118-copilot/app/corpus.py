@@ -76,7 +76,8 @@ def env():
 
 
 def autorag_bin():
-    return shutil.which('autorag')
+    # 프로젝트 안 설치(npm install)를 먼저 본다: Microsoft Store 파이썬은 AppData의 전역 npm 설치를 보지 못한다
+    return shutil.which('autorag', path=str(ROOT / 'node_modules' / '.bin')) or shutil.which('autorag')
 
 
 def run(*args, timeout=600):
