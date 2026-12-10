@@ -15,7 +15,7 @@
     box.innerHTML = `<h3>AutoRAG Agent로 더 찾기 <span class="mute">autorag search · 판단 모델 Qwen</span></h3>
       <p class="mute">${status.startsWith('확정') ? '확정된 계정도 다시 확인할 수 있습니다.' : '좌석 판정이 확정이 아니면 AutoRAG Agent가 검색어를 바꿔 가며 근거를 더 찾습니다.'} 1∼2분 걸립니다.</p>
       <div class="row"><button class="agent-go">AutoRAG Agent로 더 찾기</button><button class="sub agent-fresh hidden">다시 찾기</button><span class="mute agent-meta"></span></div>
-      <pre class="agent-log" style="font:12px/1.6 ui-monospace,Consolas,monospace;color:var(--mute);max-height:120px;overflow:auto;white-space:pre-wrap;margin:6px 0"></pre>
+      <pre class="agent-log" style="font:12px/1.6 var(--font-num);color:var(--mute);max-height:120px;overflow:auto;white-space:pre-wrap;margin:6px 0"></pre>
       <div class="agent-out"></div>`;
     el.insertBefore(box, el.querySelector('details'));
     box.querySelector('.agent-go').onclick = e => run(e.target, box, account, now, false);
